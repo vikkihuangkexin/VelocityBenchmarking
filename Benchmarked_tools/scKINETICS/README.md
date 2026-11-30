@@ -5,13 +5,15 @@ archives are linked in the [repository README](../../README.md#datasets).
 
 ## Setup
 
-Create the environment using the maintained fork's
-[installation instructions](https://github.com/sd68515/scKINETICS_py311_r441#environment-and-installation).
-Then run these commands from the VelocityBenchmarking repository root:
+Run these commands from the VelocityBenchmarking repository root. The checkout
+provides both the importable package and the environment definition.
 
 ```bash
 git clone https://github.com/sd68515/scKINETICS_py311_r441.git ../scKINETICS_py311_r441
-git -C ../scKINETICS_py311_r441 checkout 980118ea3b9dcb858bffa9db538b67eeb601d6e1
+git -C ../scKINETICS_py311_r441 checkout --detach 851f1ba112157fe2b7e57e6637fbe57c9db57653
+CONDA_CHANNELS=conda-forge,bioconda CONDA_CHANNEL_PRIORITY=strict \
+  conda env create -f ../scKINETICS_py311_r441/environment-sckinetics.yml
+conda activate sckinetics
 export PYTHONPATH="$PWD/../scKINETICS_py311_r441${PYTHONPATH:+:$PYTHONPATH}"
 ```
 

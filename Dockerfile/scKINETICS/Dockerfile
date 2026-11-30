@@ -1,52 +1,54 @@
-FROM continuumio/miniconda3:latest
+# syntax=docker/dockerfile:1
+FROM anaconda/miniconda:26.9.4@sha256:60deefe8646e7e91d75618e33749153f925538fba1e6160fe033882c973a331b
 
-ARG USERNAME=user1
-ARG PASSWORD=password
-
-ENV DEBIAN_FRONTEND=noninteractive
-ENV CONDA_ENV=sckinetics
-ENV PATH=/opt/conda/envs/sckinetics/bin:/opt/conda/bin:$PATH
+ARG SCKINETICS_REF=851f1ba112157fe2b7e57e6637fbe57c9db57653
 
 USER root
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    openssh-server sudo git curl wget ca-certificates build-essential && \
+    ca-certificates git build-essential && \
     rm -rf /var/lib/apt/lists/*
 
-RUN mkdir -p /var/run/sshd && \
-    useradd -m -s /bin/bash ${USERNAME} && \
-    echo "${USERNAME}:${PASSWORD}" | chpasswd && \
-    usermod -aG sudo ${USERNAME} && \
-    echo "${USERNAME} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME} && \
-    chmod 0440 /etc/sudoers.d/${USERNAME}
+RUN umask 022 && \
+    git clone https://github.com/sd68515/scKINETICS_py311_r441.git /opt/scKINETICS && \
+    git -C /opt/scKINETICS checkout --detach "${SCKINETICS_REF}" && \
+    CONDA_CHANNELS=conda-forge,bioconda CONDA_CHANNEL_PRIORITY=strict \
+    /opt/miniconda3/bin/conda env create --prefix /opt/miniconda3/envs/sckinetics \
+    --file /opt/scKINETICS/environment-sckinetics.yml && \
+    /opt/miniconda3/bin/conda clean --all --yes
 
-RUN conda create -n ${CONDA_ENV} -y python=3.10 pip && conda clean -afy
+ARG USER_UID=1000
+ARG USER_GID=1000
+RUN test "${USER_UID}" -gt 0 && test "${USER_GID}" -gt 0 && \
+    (getent group "${USER_GID}" >/dev/null || groupadd --gid "${USER_GID}" sckinetics) && \
+    useradd --create-home --uid "${USER_UID}" --gid "${USER_GID}" sckinetics && \
+    install -d -o sckinetics -g "${USER_GID}" /work
 
-RUN /opt/conda/envs/${CONDA_ENV}/bin/python -m pip install \
-    numpy==1.26.4 \
-    pandas==2.3.3 \
-    scipy==1.15.2 \
-    matplotlib==3.10.8 \
-    scanpy==1.11.5 \
-    tqdm==4.67.3 \
-    scvelo==0.3.4
+ENV HOME=/home/sckinetics
+ENV PYTHONPATH=/opt/scKINETICS
+WORKDIR /work
+USER sckinetics
 
-RUN /opt/conda/envs/${CONDA_ENV}/bin/python -m pip install \
-    MOODS-python \
-    biopython \
-    ucsc-genomes-downloader \
-    gimmemotifs
+RUN /opt/miniconda3/bin/conda run --no-capture-output --prefix /opt/miniconda3/envs/sckinetics python - <<'PY'
+import os
+import sys
+from pathlib import Path
 
-RUN conda install -n ${CONDA_ENV} -y -c conda-forge r-base rpy2 && \
-    conda clean -afy
+from sckinetics import EM, VelocityGraph, tf_targets
+from rpy2.robjects.packages import importr
 
-RUN /opt/conda/envs/${CONDA_ENV}/bin/python -c "import argparse, contextlib, gc, io, logging, os, pickle, re, subprocess, sys, warnings; from datetime import datetime; from pathlib import Path; import matplotlib as mpl; import numpy as np; import pandas as pd; import scanpy as sc; import scipy; from scipy import sparse; import tqdm as tqdm_pkg; from tqdm.auto import tqdm; print('Python:', sys.version); print('NumPy:', np.__version__); print('Pandas:', pd.__version__); print('SciPy:', scipy.__version__); print('Matplotlib:', mpl.__version__); print('Scanpy:', sc.__version__); print('tqdm:', tqdm_pkg.__version__); print('sckinetics environment validation OK')"
+assert os.geteuid() != 0
+assert Path(sys.prefix) == Path("/opt/miniconda3/envs/sckinetics")
+assert Path(tf_targets.__file__).resolve().is_relative_to("/opt/scKINETICS")
 
-RUN echo "source /opt/conda/etc/profile.d/conda.sh && conda activate ${CONDA_ENV}" >> /home/${USERNAME}/.bashrc && \
-    chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.bashrc
+for package in (
+    "ChIPseeker", "GenomicFeatures", "GenomicRanges", "BiocGenerics",
+    "IRanges", "S4Vectors", "TxDb.Mmusculus.UCSC.mm10.knownGene",
+    "TxDb.Mmusculus.UCSC.mm39.knownGene", "TxDb.Hsapiens.UCSC.hg38.knownGene",
+):
+    importr(package)
+print("scKINETICS import and R annotation dependencies OK")
+PY
 
-WORKDIR /home/${USERNAME}
-
-EXPOSE 22
-
-CMD ["/usr/sbin/sshd", "-D"]
+ENTRYPOINT ["/opt/miniconda3/bin/conda", "run", "--no-capture-output", "--prefix", "/opt/miniconda3/envs/sckinetics", "python"]
+CMD ["--help"]

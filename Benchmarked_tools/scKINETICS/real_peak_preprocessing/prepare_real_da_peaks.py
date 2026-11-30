@@ -10,20 +10,36 @@ import json
 import re
 import sys
 from collections import defaultdict
+from contextlib import ExitStack
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import anndata
+import h5py
 import numpy as np
 import pandas as pd
-from scipy.sparse import coo_matrix
+from anndata.io import read_elem
+from scipy.sparse import coo_matrix, csr_matrix, issparse, vstack
 from scipy.stats import hypergeom
 
 
-FORMATS = ("10x", "share-seq")
+FORMAT_INPUTS = {
+    "10x": ("matrix_dir",),
+    "10x-h5": ("atac_counts",),
+    "h5ad": ("atac_counts",),
+    "table": ("atac_counts",),
+    "share-seq": ("atac_counts", "atac_barcodes", "atac_peaks", "barcode_map"),
+}
+FORMAT_OPTIONS = {
+    "h5ad": ("counts_layer",),
+    "table": ("atac_barcodes", "atac_peaks"),
+    "share-seq": ("rna_id_kind", "matrix_id_kind"),
+}
 ID_KINDS = ("rna", "atac")
 PATH_FIELDS = ("input_h5ad", "matrix_dir", "atac_counts", "atac_barcodes", "atac_peaks", "barcode_map")
-DATASET_FIELDS = ("sample_name", "input_format", "genome", "cluster_key", "rna_id_kind", "matrix_id_kind", *PATH_FIELDS)
+COMMON_FIELDS = ("sample_name", "input_format", "genome", "cluster_key", "input_h5ad",
+                 "rna_barcode_key", "chromosomes")
+DATASET_FIELDS = (*COMMON_FIELDS, "counts_layer", "rna_id_kind", "matrix_id_kind", *PATH_FIELDS[1:])
 PEAK_PATTERN = re.compile(r"([^:\s]+):(\d+)-(\d+)")
 TENX_PATTERN = re.compile(r"(?:^|:)([ACGTN]{16})(?:-([1-9]\d*)|(x))?$", re.IGNORECASE)
 
@@ -33,14 +49,17 @@ def parse_args():
     parser.add_argument("--metadata-file", type=Path, help="CSV with one dataset per row.")
     parser.add_argument("--output-dir", type=Path, required=True, help="Directory for the BED and TSV/JSON reports.")
     parser.add_argument("--sample-name", help="Prefix for the output filenames.")
-    parser.add_argument("--input-format", choices=FORMATS)
+    parser.add_argument("--input-format", choices=FORMAT_INPUTS)
     parser.add_argument("--input-h5ad", help="RNA H5AD with barcode index and cell labels in obs.")
     parser.add_argument("--genome", help="Assembly label for the supplied ATAC coordinates.")
     parser.add_argument("--cluster-key", help="RNA obs label column (default: celltype).")
+    parser.add_argument("--rna-barcode-key", help="RNA obs column to use as the ATAC matching ID.")
+    parser.add_argument("--chromosomes", help="Comma-separated chromosome names to test (default: all).")
     parser.add_argument("--matrix-dir", help="10x MEX directory containing features, barcodes and the count matrix.")
-    parser.add_argument("--atac-counts", help="SHARE-seq feature-by-cell Matrix Market counts.")
-    parser.add_argument("--atac-barcodes", help="SHARE-seq matrix-column barcode file.")
-    parser.add_argument("--atac-peaks", help="SHARE-seq matrix-row peak coordinates in BED format.")
+    parser.add_argument("--atac-counts", help="10x H5, peak-level H5AD, dense CSV/TSV, or SHARE-seq MTX.")
+    parser.add_argument("--counts-layer", help="ATAC H5AD raw count layer (default: counts); use X for raw .X.")
+    parser.add_argument("--atac-barcodes", help="Headerless matrix-column barcode file for SHARE-seq or a numeric table.")
+    parser.add_argument("--atac-peaks", help="Headerless matrix-row peak BED for SHARE-seq or a numeric table.")
     parser.add_argument("--barcode-map", help="SHARE-seq TSV with atac.bc and rna.bc columns.")
     parser.add_argument("--rna-id-kind", choices=ID_KINDS, help="Modality of H5AD obs_names for SHARE-seq (default: rna).")
     parser.add_argument("--matrix-id-kind", choices=ID_KINDS, help="Modality of matrix barcodes for SHARE-seq (default: rna).")
@@ -71,28 +90,31 @@ def dataset_options(row, base):
     input_format = options["input_format"]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", sample):
         raise ValueError("sample_name must start with a letter or digit and contain only letters, digits, . _ or -")
-    if input_format not in FORMATS:
-        raise ValueError(f"{sample}: input_format must be one of {', '.join(FORMATS)}")
+    if input_format not in FORMAT_INPUTS:
+        raise ValueError(f"{sample}: input_format must be one of {', '.join(FORMAT_INPUTS)}")
     if not options["genome"]:
         raise ValueError(f"{sample}: genome must name the assembly of the ATAC coordinates")
     options["cluster_key"] = options["cluster_key"] or "celltype"
-    share_paths = ("atac_counts", "atac_barcodes", "atac_peaks", "barcode_map")
-    share_fields = (*share_paths, "rna_id_kind", "matrix_id_kind")
-    if input_format == "10x":
-        required = ("input_h5ad", "matrix_dir")
-        disallowed = share_fields
-    else:
-        required = ("input_h5ad", *share_paths)
-        disallowed = ("matrix_dir",)
+    required = ("input_h5ad", *FORMAT_INPUTS[input_format])
+    allowed = set(COMMON_FIELDS) | set(required) | set(FORMAT_OPTIONS.get(input_format, ()))
+    if input_format == "share-seq":
         for field in ("rna_id_kind", "matrix_id_kind"):
             options[field] = options[field] or "rna"
             if options[field] not in ID_KINDS:
                 raise ValueError(f"{sample}: {field} must be rna or atac")
+    if input_format == "h5ad":
+        options["counts_layer"] = options["counts_layer"] or "counts"
+    if input_format == "table" and bool(options["atac_barcodes"]) != bool(options["atac_peaks"]):
+        raise ValueError(f"{sample}: a headerless counts table requires both atac_barcodes and atac_peaks")
+    if options["chromosomes"]:
+        options["chromosomes"] = [name.strip() for name in options["chromosomes"].split(",")]
+        if any(not name for name in options["chromosomes"]):
+            raise ValueError(f"{sample}: chromosome names cannot be empty")
     if missing := [name for name in required if not options[name]]:
         raise ValueError(f"{sample}: missing required inputs: {', '.join(missing)}")
-    if unused := [name for name in disallowed if options[name]]:
+    if unused := [name for name in DATASET_FIELDS if name not in allowed and options[name]]:
         raise ValueError(f"{sample}: fields not used with {input_format}: {', '.join(unused)}")
-    for field in required:
+    for field in (name for name in PATH_FIELDS if options[name]):
         path = (base / options[field]).resolve()
         valid = path.is_dir() if field == "matrix_dir" else path.is_file()
         if not valid:
@@ -127,13 +149,11 @@ def read_datasets(args):
 
 
 def read_rna_labels(path, key):
-    obj = anndata.read_h5ad(path, backed="r")
-    try:
-        if key not in obj.obs:
+    with h5py.File(path, "r") as obj:
+        obs = read_elem(obj["obs"])
+        if key not in obs:
             raise ValueError(f"{path}: obs has no {key!r} column")
-        labels = obj.obs[key].copy()
-    finally:
-        obj.file.close()
+        labels = obs[key].copy()
     labels.index = unique_barcodes(labels.index, "RNA obs_names")
     if labels.isna().any() or (labels.astype(str).str.strip() == "").any():
         raise ValueError(f"{path}: obs[{key!r}] must label every RNA cell")
@@ -199,6 +219,82 @@ def read_share_peaks(path):
     coordinates.columns = ["chrom", "start", "end"]
     coordinates.insert(0, "index", np.arange(len(coordinates)))
     return coordinates, len(coordinates)
+
+
+def peaks_from_names(names, positions, description):
+    rows = []
+    for position, name in zip(positions, names):
+        coordinates = parse_coordinates(str(name))
+        if coordinates is None:
+            raise ValueError(f"{description}: expected chr:start-end for peak {name!r}")
+        rows.append((position, *coordinates))
+    return pd.DataFrame(rows, columns=["index", "chrom", "start", "end"])
+
+
+def read_10x_h5_axes(matrix):
+    atac = unique_barcodes(matrix["barcodes"].asstr()[:], "10x H5 barcodes")
+    features = matrix["features"]
+    kinds = features["feature_type"].asstr()[:]
+    n_features, n_cells = map(int, matrix["shape"][:])
+    if (len(kinds), len(atac)) != (n_features, n_cells):
+        raise ValueError("10x H5 shape disagrees with its features or barcodes")
+    positions = np.flatnonzero(kinds == "Peaks")
+    candidates = [features[key].asstr()[:][positions] for key in ("interval", "name", "id") if key in features]
+    names = [next((name for name in row if parse_coordinates(name)), row[0]) for row in zip(*candidates)]
+    if len(names) != len(positions):
+        raise ValueError("10x H5 lacks peak coordinates in features/interval, name or id")
+    return atac, peaks_from_names(names, positions, "10x H5"), n_features
+
+
+def read_h5ad_peaks(var):
+    feature_key = next((key for key in ("feature_types", "feature_type") if key in var), None)
+    positions = np.flatnonzero(var[feature_key].eq("Peaks").fillna(False)) if feature_key else np.arange(len(var))
+    peaks = var.iloc[positions]
+    for fields in (("chrom", "chromStart", "chromEnd"), ("chrom", "start", "end")):
+        if all(field in peaks for field in fields):
+            result = peaks.loc[:, list(fields)].copy()
+            result.columns = ["chrom", "start", "end"]
+            if result["chrom"].isna().any():
+                raise ValueError("ATAC H5AD has missing peak chromosomes")
+            result["chrom"] = result["chrom"].astype(str)
+            for key in ("start", "end"):
+                values = pd.to_numeric(result[key]).to_numpy()
+                if not np.all(np.isfinite(values) & (values == np.floor(values))):
+                    raise ValueError("ATAC H5AD peak coordinates must be finite integers")
+                result[key] = values.astype(np.int64)
+            return result.reset_index(drop=True).assign(index=positions)
+    return peaks_from_names(peaks.index, positions, "ATAC H5AD var_names")
+
+
+def table_separator(path):
+    extension = path.with_suffix("").suffix if path.suffix.lower() == ".gz" else path.suffix
+    if extension.lower() not in (".csv", ".tsv"):
+        raise ValueError(f"{path}: expected a .csv or .tsv count table, optionally gzip-compressed")
+    return "," if extension.lower() == ".csv" else "\t"
+
+
+def table_first_row(path, separator):
+    opener = gzip.open if path.suffix.lower() == ".gz" else open
+    with opener(path, "rt", encoding="utf-8-sig", newline="") as handle:
+        row = next(csv.reader(handle, delimiter=separator), [])
+    if not row:
+        raise ValueError(f"{path}: empty count table")
+    return row
+
+
+def read_table_axes(path, separator, barcodes_path, peaks_path):
+    first = table_first_row(path, separator)
+    if barcodes_path:
+        atac = read_barcode_file(barcodes_path)
+        if len(first) != len(atac):
+            raise ValueError(f"{path}: table width disagrees with its barcode file")
+        peaks, _ = read_share_peaks(peaks_path)
+    else:
+        atac = unique_barcodes(first[1:], f"{path} column barcodes")
+        names = pd.read_csv(path, sep=separator, header=None, skiprows=1, usecols=[0],
+                            dtype=str, keep_default_na=False)[0]
+        peaks = peaks_from_names(names, np.arange(len(names)), str(path))
+    return atac, peaks
 
 
 def eligible_peaks(peaks, width_max):
@@ -318,6 +414,91 @@ def read_accessibility(path, n_features, n_barcodes, peak_indexes, cell_indexes)
     return coo_matrix((np.ones(len(row), dtype=bool), (row, column)), shape=shape).tocsr()
 
 
+def binary_counts(matrix):
+    values = matrix.data if issparse(matrix) else np.asarray(matrix)
+    if (values.dtype.kind not in "biuf" or (values < 0).any()
+            or (values.dtype.kind == "f" and not np.all(np.isfinite(values) & (values == np.floor(values))))):
+        raise ValueError("ATAC counts must be finite nonnegative integers")
+    result = csr_matrix(matrix, dtype=bool)
+    result.sum_duplicates()
+    result.eliminate_zeros()
+    return result
+
+
+def batches(indexes, size):
+    for offset in range(0, len(indexes), size):
+        yield indexes[offset:offset + size]
+
+
+def read_sparse_h5_accessibility(matrix, shape, column_indexes, row_indexes):
+    """Read compressed HDF5 blocks on the major axis and return a binary CSR."""
+    n_rows, n_columns = shape
+    pointers = matrix["indptr"][:]
+    indices, data = matrix["indices"], matrix["data"]
+    if (len(pointers) != n_rows + 1 or pointers[0] != 0 or pointers[-1] != len(indices)
+            or len(indices) != len(data) or (pointers[1:] < pointers[:-1]).any()):
+        raise ValueError("Invalid HDF5 sparse matrix pointers")
+    order = np.argsort(row_indexes)
+    ordered_rows = row_indexes[order]
+    window_breaks = np.flatnonzero(np.diff(ordered_rows // 512)) + 1
+    blocks = []
+    for rows in np.split(ordered_rows, window_breaks):
+        first, last = rows[0], rows[-1] + 1
+        start, end = pointers[first], pointers[last]
+        features = indices[start:end]
+        if (features < 0).any() or (features >= n_columns).any():
+            raise ValueError("HDF5 sparse matrix index out of bounds")
+        block = csr_matrix((data[start:end], features, pointers[first:last + 1] - start),
+                           shape=(last - first, n_columns))
+        blocks.append(binary_counts(block[rows - first, :][:, column_indexes]))
+    return vstack(blocks, format="csr")[np.argsort(order), :]
+
+
+def read_h5ad_accessibility(counts, expected_shape, peak_indexes, cell_indexes):
+    if isinstance(counts, h5py.Group):
+        if tuple(counts.attrs["shape"]) != expected_shape:
+            raise ValueError("ATAC H5AD count matrix shape disagrees with obs and var")
+        encoding = counts.attrs.get("encoding-type")
+        if encoding == "csr_matrix":
+            return read_sparse_h5_accessibility(counts, expected_shape, peak_indexes, cell_indexes)
+        if encoding == "csc_matrix":
+            transposed = read_sparse_h5_accessibility(counts, expected_shape[::-1], cell_indexes, peak_indexes)
+            return transposed.T.tocsr()
+        raise ValueError(f"Unsupported sparse H5AD counts encoding {encoding!r}")
+    if counts.shape != expected_shape:
+        raise ValueError("ATAC H5AD count matrix shape disagrees with obs and var")
+    order = np.argsort(cell_indexes)
+    size = max(1, min(512, 2_000_000 // counts.shape[1]))
+    blocks = [binary_counts(counts[rows, :][:, peak_indexes]) for rows in batches(cell_indexes[order], size)]
+    return vstack(blocks, format="csr")[np.argsort(order), :]
+
+
+def read_table_accessibility(path, separator, header, n_features, n_cells, peak_indexes, cell_indexes):
+    n_columns = n_cells + int(header)
+    peak_mask = np.zeros(n_features, dtype=bool)
+    peak_mask[peak_indexes] = True
+    dtype = defaultdict(lambda: np.int64, {0: str}) if header else np.int64
+    chunk_size = max(1, min(2048, 8_000_000 // n_columns))
+    blocks = []
+    offset = 0
+    with pd.read_csv(path, sep=separator, header=None, skiprows=int(header), dtype=dtype,
+                     na_filter=False, chunksize=chunk_size) as chunks:
+        for chunk in chunks:
+            end = offset + len(chunk)
+            if len(chunk.columns) != n_columns or end > n_features:
+                raise ValueError(f"{path}: count table shape disagrees with peak and barcode axes")
+            raw = chunk.iloc[:, int(header):].to_numpy()
+            if raw.dtype.kind not in "iu" or (raw < 0).any():
+                raise ValueError(f"{path}: count table must contain nonnegative integers")
+            retain = peak_mask[offset:end]
+            if retain.any():
+                blocks.append(csr_matrix(raw[retain, :][:, cell_indexes] > 0))
+            offset = end
+    if offset != n_features:
+        raise ValueError(f"{path}: count table has {offset} rows, expected {n_features}")
+    return vstack(blocks, format="csr").T.tocsr()
+
+
 def bh_adjust(pvalues):
     order = np.argsort(pvalues, kind="mergesort")
     adjusted = pvalues[order] * len(pvalues) / np.arange(1, len(pvalues) + 1, dtype=np.float64)
@@ -401,26 +582,69 @@ def write_outputs(output, prefix, selected, summary, alignment, audit):
     print(f"  Wrote {len(bed):,} unique peaks to {output / (prefix + 'peaks.bed')}", flush=True)
 
 
-def run_dataset(dataset, args):
-    sample = dataset["sample_name"]
-    print(sample, flush=True)
-    labels = read_rna_labels(dataset["input_h5ad"], dataset["cluster_key"])
-    if dataset["input_format"] == "10x":
+def open_atac(dataset, stack):
+    input_format = dataset["input_format"]
+    matrix_path = dataset["atac_counts"]
+    sources = {"input_h5ad": str(dataset["input_h5ad"])}
+    if input_format == "10x":
         directory = dataset["matrix_dir"]
         matrix_path = mex_file(directory, "matrix.mtx")
         barcode_path = mex_file(directory, "barcodes.tsv")
         peak_path = mex_file(directory, "features.tsv")
         atac = read_barcode_file(barcode_path)
-        matched = align_tenx(labels.index, atac)
         peaks, n_features = read_tenx_peaks(peak_path)
-    else:
-        matrix_path = dataset["atac_counts"]
+        matrix_reader = partial(read_accessibility, matrix_path, n_features, len(atac))
+        sources.update(atac_barcodes=str(barcode_path), atac_features_or_peaks=str(peak_path))
+    elif input_format == "share-seq":
         barcode_path = dataset["atac_barcodes"]
         peak_path = dataset["atac_peaks"]
         atac = read_barcode_file(barcode_path)
-        matched = align_share(labels.index, atac, dataset["barcode_map"],
-                              dataset["rna_id_kind"], dataset["matrix_id_kind"])
         peaks, n_features = read_share_peaks(peak_path)
+        matrix_reader = partial(read_accessibility, matrix_path, n_features, len(atac))
+        sources.update(atac_barcodes=str(barcode_path), atac_features_or_peaks=str(peak_path),
+                       barcode_map=str(dataset["barcode_map"]))
+    elif input_format == "10x-h5":
+        h5 = stack.enter_context(h5py.File(matrix_path, "r"))
+        matrix = h5["matrix"]
+        atac, peaks, n_features = read_10x_h5_axes(matrix)
+        matrix_reader = partial(read_sparse_h5_accessibility, matrix, (len(atac), n_features))
+    elif input_format == "h5ad":
+        h5 = stack.enter_context(h5py.File(matrix_path, "r"))
+        atac = unique_barcodes(read_elem(h5["obs"]).index, "ATAC H5AD obs_names")
+        var = read_elem(h5["var"])
+        peaks = read_h5ad_peaks(var)
+        layer = dataset["counts_layer"]
+        key = "X" if layer == "X" else f"layers/{layer}"
+        if key not in h5:
+            raise ValueError(f"{matrix_path}: no raw counts at {key}; check --counts-layer")
+        matrix_reader = partial(read_h5ad_accessibility, h5[key], (len(atac), len(var)))
+    else:
+        barcode_path = dataset["atac_barcodes"]
+        peak_path = dataset["atac_peaks"]
+        separator = table_separator(matrix_path)
+        atac, peaks = read_table_axes(matrix_path, separator, barcode_path, peak_path)
+        matrix_reader = partial(read_table_accessibility, matrix_path, separator, not barcode_path,
+                                len(peaks), len(atac))
+        if barcode_path:
+            sources.update(atac_barcodes=str(barcode_path), atac_features_or_peaks=str(peak_path))
+    sources["atac_counts"] = str(matrix_path)
+    return atac, peaks, matrix_reader, sources
+
+
+def match_cells(dataset, labels, atac, allow_partial_overlap):
+    rna = labels.index
+    barcode_key = dataset["rna_barcode_key"]
+    if barcode_key:
+        with h5py.File(dataset["input_h5ad"], "r") as h5:
+            if barcode_key not in h5["obs"]:
+                raise ValueError(f"RNA H5AD obs has no {barcode_key!r} column")
+            rna = unique_barcodes(read_elem(h5["obs"][barcode_key]), f"RNA obs[{barcode_key!r}]")
+    if dataset["input_format"] == "share-seq":
+        matched = align_share(rna, atac, dataset["barcode_map"], dataset["rna_id_kind"], dataset["matrix_id_kind"])
+    elif dataset["input_format"] == "10x" and not barcode_key:
+        matched = align_tenx(rna, atac)
+    else:
+        matched = atac.get_indexer(rna)
 
     keep = matched >= 0
     n_matched = int(keep.sum())
@@ -428,7 +652,7 @@ def run_dataset(dataset, args):
         raise ValueError("Multiple RNA cells resolve to the same ATAC column")
     if not n_matched:
         raise ValueError("No RNA cells matched ATAC barcodes")
-    if not args.allow_partial_overlap and not keep.all():
+    if not allow_partial_overlap and not keep.all():
         preview = ", ".join(labels.index[~keep][:5])
         raise ValueError(f"{len(labels) - n_matched} RNA cells did not match ATAC, e.g. {preview}; "
                          "check barcode identifiers or use --allow-partial-overlap")
@@ -438,17 +662,33 @@ def run_dataset(dataset, args):
     alignment = pd.DataFrame({"rna_barcode": labels.index,
                               "atac_matrix_barcode": [atac[pos] if pos >= 0 else "" for pos in matched],
                               "cluster": labels.to_numpy(), "status": np.where(keep, "matched", "unmatched")})
-    n_source_peaks = len(peaks)
-    peaks = eligible_peaks(peaks, args.max_peak_width)
-    matrix = read_accessibility(matrix_path, n_features, len(atac), peaks["index"].to_numpy(), matched[keep])
+    if barcode_key:
+        alignment.insert(1, "rna_match_id", rna)
+    return matched, alignment
+
+
+def run_dataset(dataset, args):
+    sample = dataset["sample_name"]
+    print(sample, flush=True)
+    labels = read_rna_labels(dataset["input_h5ad"], dataset["cluster_key"])
+    with ExitStack() as stack:
+        atac, peaks, matrix_reader, sources = open_atac(dataset, stack)
+        matched, alignment = match_cells(dataset, labels, atac, args.allow_partial_overlap)
+        keep = matched >= 0
+        n_source_peaks = len(peaks)
+        if dataset["chromosomes"]:
+            peaks = peaks[peaks["chrom"].isin(dataset["chromosomes"])]
+        peaks = eligible_peaks(peaks, args.max_peak_width)
+        print(f"  Testing {len(peaks):,} of {n_source_peaks:,} source peaks", flush=True)
+        matrix = matrix_reader(peaks["index"].to_numpy(), matched[keep])
     selected, summary = select_peaks(matrix, peaks, labels.iloc[keep], args)
+    n_matched = int(keep.sum())
     audit = {
         "sample_name": sample,
         "input_format": dataset["input_format"],
         "genome": dataset["genome"],
         "cluster_key": dataset["cluster_key"],
-        "sources": {"input_h5ad": str(dataset["input_h5ad"]), "atac_counts": str(matrix_path),
-                    "atac_barcodes": str(barcode_path), "atac_features_or_peaks": str(peak_path)},
+        "sources": sources,
         "rna_cells": len(labels),
         "atac_cells": len(atac),
         "matched_cells": n_matched,
@@ -461,10 +701,9 @@ def run_dataset(dataset, args):
         "parameters": {key: getattr(args, key) for key in ("padj_cutoff", "log2fc_cutoff", "top_n_per_cluster",
                                                            "max_peak_width", "pseudocount")},
     }
-    if dataset["input_format"] == "share-seq":
-        audit["sources"]["barcode_map"] = str(dataset["barcode_map"])
-        audit["rna_id_kind"] = dataset["rna_id_kind"]
-        audit["matrix_id_kind"] = dataset["matrix_id_kind"]
+    for key in ("rna_barcode_key", "chromosomes", "counts_layer", "rna_id_kind", "matrix_id_kind"):
+        if dataset[key]:
+            audit[key] = dataset[key]
     write_outputs(args.output_dir, sample + "_sckinetics_da_", selected, summary, alignment, audit)
 
 
@@ -474,7 +713,7 @@ def main():
         for dataset in read_datasets(args):
             try:
                 run_dataset(dataset, args)
-            except (ValueError, OSError) as error:
+            except (KeyError, ValueError, OSError) as error:
                 raise ValueError(f"{dataset['sample_name']}: {error}") from error
     except (ValueError, OSError) as error:
         sys.exit(f"error: {error}")

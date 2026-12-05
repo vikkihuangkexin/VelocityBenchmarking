@@ -1,135 +1,215 @@
 #!/usr/bin/env python3
-"""
-Multi-run NeuroVelo analysis script for RNA velocity prediction.
+"""Run five independent NeuroVelo fits per dataset with shared preprocessing."""
 
-Requirements:
-- NeuroVelo must be installed or available in PYTHONPATH
-- Input data files should be in the INPUT_DIR
-- Results will be saved to OUTPUT_DIR
-
-Configuration:
-- Set INPUT_DIR and OUTPUT_DIR via environment variables or modify defaults below
-"""
-
-import datetime
-import gc
-import logging
+import argparse
 import os
-import sys
 import random
-import numpy as np
-import anndata as ann
-import scvelo as scv
-import scanpy as sc
-from neurovelo.train import Trainer
-from neurovelo.utils import decode_gene_velocity
+import sys
+from functools import partial
+from importlib import import_module
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-scv.settings.verbosity = 0
+DEFAULT_DATASETS = (
+    ("real", "7", "Real-data/7_mouse_PancreaticE15.5_GSE132188.h5ad"),
+    ("sim", "bifurcating_cell1000_gene500", "Simulation-data/bifurcating_cell1000_gene500_dataset.h5ad"),
+)
+EMBEDDING_KEYS = {"real": "X_umap", "sim": "X_dimred"}
+N_TOP_GENES = 2000
+VKEY = "spliced_velocity"
+SIM_THRESHOLDS = dict(
+    min_counts=0, min_counts_u=0, min_cells=0, min_cells_u=0,
+    min_shared_counts=0, min_shared_cells=0,
+)
 
-# Configuration: Modify these paths or set via environment variables
-INPUT_DIR = os.getenv('INPUT_DIR', './example')
-OUTPUT_DIR = os.getenv('OUTPUT_DIR', './example/output/NeuroVelo')
 
-def set_random_seeds():
-    """Set random seeds using current timestamp to ensure different results each run"""
-    # Use microsecond timestamp and process ID to generate unique seed
-    seed = int(datetime.datetime.now().timestamp() * 1000000) % (2**32) + os.getpid()
+def positive_int(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("Expected a positive integer")
+    return number
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Install neurovelo==1.2.0 and its dependencies, or use an upstream checkout on PYTHONPATH.",
+    )
+    parser.add_argument("--input-dir", type=Path, default=os.getenv("INPUT_DIR", "./example"),
+                        help="Base directory for the default pancreas and bifurcating inputs")
+    parser.add_argument("--output-dir", type=Path, default=os.getenv("OUTPUT_DIR", "./example/output/NeuroVelo"))
+    parser.add_argument("--real", type=Path, action="append", default=[], metavar="H5AD", help="Real input. Repeatable.")
+    parser.add_argument("--sim", type=Path, action="append", default=[], metavar="H5AD", help="Simulated input. Repeatable.")
+    parser.add_argument("--runs", type=positive_int, default=5)
+    parser.add_argument("--base-seed", type=int, default=20260, help="Training seed is this value plus the run number")
+    parser.add_argument("--preprocess-seed", type=int, default=0)
+    parser.add_argument("--epochs", type=positive_int, default=100)
+    parser.add_argument("--batch-size", type=positive_int, default=100)
+    parser.add_argument("--n-jobs", type=positive_int, default=1, help="Workers for the velocity graph")
+    parser.add_argument("--use-gpu", action="store_true", help="Pass use_gpu=True to NeuroVelo. CUDA is required.")
+    parser.add_argument("--overwrite", action="store_true", help="Replace existing outputs, including after changing seeds")
+    args = parser.parse_args()
+    if not 0 <= args.base_seed < 2**32 - args.runs or not 0 <= args.preprocess_seed < 2**32:
+        parser.error("Seeds must produce values between 0 and 2**32 - 1 for all runs")
+    return args
+
+
+def dataset_inputs(args):
+    if not (args.real or args.sim):
+        return [(kind, name, args.input_dir / filename) for kind, name, filename in DEFAULT_DATASETS]
+    datasets = []
+    for kind, paths in (("real", args.real), ("sim", args.sim)):
+        for path in paths:
+            stem = path.stem
+            name = stem[:-len("_dataset")] if stem.endswith("_dataset") else stem
+            datasets.append((kind, name, path))
+    if len({(kind, name) for kind, name, _ in datasets}) != len(datasets):
+        raise ValueError("Input filenames must give unique dataset names within each modality")
+    return datasets
+
+
+def seed_all(seed):
+    import numpy as np
+    import torch
 
     random.seed(seed)
     np.random.seed(seed)
+    torch.manual_seed(seed)
 
-    return seed
 
-def main_single(adata, save_dir, file_id, n_ode_hidden=100, n_vae_hidden=100, n_latent=50, batch_size=100, nepoch=100, simulate=False):
-    if simulate:
-        scv.pp.filter_and_normalize(adata, min_shared_counts=None, n_top_genes=adata.n_vars)
+def prepare(source, kind, seed):
+    import anndata as ad
+    import numpy as np
+    import scanpy as sc
+    import scvelo as scv
+    if __package__:
+        from .unit import find_cluster_column
     else:
-        scv.pp.filter_and_normalize(adata, min_shared_counts=20, n_top_genes=2000)
-    sc.pp.log1p(adata, layer='spliced')
-    sc.pp.log1p(adata, layer='unspliced')
-    scv.pp.neighbors(adata, n_neighbors=30, n_pcs=20)
-    adata.obs['sample'] = 0
+        from unit import find_cluster_column
 
-    model = Trainer(adata, layer='spliced', odesample_obs='sample', n_sample=1, percent=0.8, nepoch=nepoch,
-                    n_ode_hidden=n_ode_hidden, n_vae_hidden=n_vae_hidden, n_latent=n_latent, batch_size=batch_size, reconstruct_xt=True)
-    model.train()
+    seed_all(seed)
+    adata = ad.read_h5ad(source)
+    missing = {"spliced", "unspliced"} - set(adata.layers)
+    if missing:
+        raise ValueError(f"Missing count layers: {', '.join(sorted(missing))}")
+    keys = ("milestone", "vis_annotation") if kind == "sim" else ("vis_annotation", "cell_type")
+    cluster_key = next((key for key in keys if key in adata.obs), None) or find_cluster_column(adata)
+    if cluster_key is None:
+        raise ValueError("No cell annotation column found in obs")
+    embedding = EMBEDDING_KEYS[kind]
+    if embedding not in adata.obsm:
+        raise ValueError(f"Missing coordinates obsm[{embedding!r}]")
+    coordinates = np.asarray(adata.obsm[embedding])
+    if coordinates.shape != (adata.n_obs, 2) or not np.isfinite(coordinates).all():
+        raise ValueError(f"Expected finite two-dimensional coordinates in obsm[{embedding!r}]")
 
-    os.makedirs(save_dir, exist_ok=True)
-    model.save_model(save_dir, file_id)
-    model_path = os.path.join(save_dir, f"{file_id}.pth")
-    adata.layers['spliced_velocity'] = decode_gene_velocity(adata, model_path, layer='spliced')
+    adata.obs_names_make_unique()
+    adata.var_names_make_unique()
+    thresholds = SIM_THRESHOLDS if kind == "sim" else {"min_shared_counts": 20}
+    scv.pp.filter_and_normalize(adata, n_top_genes=N_TOP_GENES, **thresholds)
+    if kind == "sim" and adata.n_vars > N_TOP_GENES:
+        rank = adata.var["dispersions_norm"].rank(method="first", ascending=False)
+        adata = adata[:, rank <= N_TOP_GENES].copy()
+    for layer in ("spliced", "unspliced"):
+        sc.pp.log1p(adata, layer=layer)
+    scv.pp.neighbors(adata, n_neighbors=30, n_pcs=20, random_state=seed)
+    scv.pp.neighbors(adata, random_state=seed)
+    adata.obs["sample"] = 0
+    return adata, cluster_key
 
-    scv.pp.neighbors(adata)
-    scv.tl.umap(adata)
-    scv.tl.velocity_graph(adata, vkey='spliced_velocity', xkey='spliced')
-    scv.tl.velocity_embedding(adata, vkey='spliced_velocity', basis='umap')
 
-    if 'X_dimred' in adata.obsm:
-        adata.obsm['X_umap'] = adata.obsm['X_dimred']
+def train_once(adata, seed, args):
+    import numpy as np
+    import torch
+    from neurovelo.train import Trainer
+    from neurovelo.utils import decode_gene_velocity
 
-    output_h5ad_path = os.path.join(save_dir, f"{file_id}.h5ad")
-    adata.write(output_h5ad_path)
-    print(f"Analysis completed! Results saved to: {output_h5ad_path}")
+    seed_all(seed)
+    trainer = Trainer(
+        adata, layer="spliced", odesample_obs="sample", n_sample=1, percent=0.8,
+        nepoch=args.epochs, n_ode_hidden=100, n_vae_hidden=100, n_latent=50,
+        batch_size=args.batch_size, reconstruct_xt=True, random_state=seed, use_gpu=args.use_gpu,
+    )
+    trainer.train()
+    with TemporaryDirectory(prefix="neurovelo-") as temporary:
+        checkpoint = Path(temporary) / "trained.pth"
+        # The upstream decoder constructs a CPU model and reads these two fields.
+        torch.save(dict(model_state_dict=trainer.model.cpu().state_dict(), model_kwargs=trainer.model_kwargs), checkpoint)
+        del trainer
+        with torch.no_grad():
+            velocity = decode_gene_velocity(adata, str(checkpoint), layer="spliced")
+    if velocity.shape != adata.shape or not np.isfinite(velocity).all() or not np.any(velocity):
+        raise ValueError("NeuroVelo returned an invalid spliced velocity matrix")
+    adata.layers[VKEY] = velocity
+
+
+def project(adata, basis, jobs):
+    import scvelo as scv
+
+    # Older scVelo versions return graph batches that NumPy cannot stack.
+    graph_module = import_module(scv.tl.velocity_graph.__module__)
+    parallelize = graph_module.parallelize
+    graph_module.parallelize = partial(parallelize, as_array=False, show_progress_bar=False)
+    try:
+        scv.tl.velocity_graph(adata, vkey=VKEY, xkey="spliced", n_jobs=jobs, backend="threading")
+    finally:
+        graph_module.parallelize = parallelize
+    scv.tl.velocity_embedding(adata, vkey=VKEY, basis=basis)
+    scv.tl.velocity_pseudotime(adata, vkey=VKEY)
+    adata.obsm[f"velocity_{basis}"] = adata.obsm[f"{VKEY}_{basis}"]
+    adata.obs["pseudotime"] = adata.obs[f"{VKEY}_pseudotime"]
+
+
+def run_dataset(kind, name, source, args):
+    output_dir = args.output_dir / kind / name
+    pending = []
+    for index in range(1, args.runs + 1):
+        output = output_dir / f"NeuroVelo_{name}_r{index}.h5ad"
+        if output.exists() and not args.overwrite:
+            print(f"Skipping {output}", flush=True)
+        else:
+            pending.append((index, output))
+    if not pending:
+        return
+
+    prepared, cluster_key = prepare(source, kind, args.preprocess_seed)
+    embedding = EMBEDDING_KEYS[kind]
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for index, output in pending:
+        seed = args.base_seed + index
+        print(f"{kind}/{name} r{index}: seed={seed}, annotation={cluster_key}", flush=True)
+        adata = prepared.copy()
+        train_once(adata, seed, args)
+        project(adata, embedding[2:], args.n_jobs)
+        adata.uns["neurovelo_batchrun"] = dict(
+            dataset_id=name, kind=kind, run_index=index, preprocess_seed=args.preprocess_seed,
+            train_seed=seed, vkey=VKEY, cluster_key=cluster_key, dimred_key=embedding,
+            training_device="cuda" if args.use_gpu else "cpu",
+        )
+        with TemporaryDirectory(dir=output_dir) as temporary:
+            staged = Path(temporary) / output.name
+            adata.write_h5ad(staged, compression="lzf")
+            staged.replace(output)
+        print(f"Saved {output}", flush=True)
+        del adata
+
 
 def main():
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    args = parse_args()
+    if args.use_gpu:
+        import torch
 
-    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    log_file = os.path.join(OUTPUT_DIR, f"error_log_{timestamp}.txt")
-    logging.basicConfig(filename=log_file, level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+        if not torch.cuda.is_available():
+            raise RuntimeError("--use-gpu requires CUDA-enabled PyTorch and an available GPU")
+    failed = False
+    for kind, name, source in dataset_inputs(args):
+        try:
+            run_dataset(kind, name, source, args)
+        except Exception as error:
+            print(f"{kind}/{name}: {type(error).__name__}: {error}", file=sys.stderr, flush=True)
+            failed = True
+    return int(failed)
 
-    data_files = [
-        {
-            "path": os.path.join(INPUT_DIR, "Simulation-data/bifurcating_cell1000_gene500_dataset.h5ad"),
-            "simulate": True,
-            "id_pre_base": "NeuroVelo_bifurcating_cell1000_gene500"
-        },
-        {
-            "path": os.path.join(INPUT_DIR, "Real-data/7_mouse_PancreaticE15.5_GSE132188.h5ad"),
-            "simulate": False,
-            "id_pre_base": "NeuroVelo_7"
-        }
-    ]
-
-    n_runs = 5
-
-    for run_idx in range(1, n_runs + 1):
-        # Set different random seed for each run
-        seed = set_random_seeds()
-        print(f"\n[Run {run_idx}/{n_runs}] Seed: {seed}")
-
-        for file_info in data_files:
-            file_path = file_info["path"]
-            simulate = file_info["simulate"]
-            id_pre_base = file_info["id_pre_base"]
-
-            adata = None
-
-            try:
-                input_file = os.path.basename(file_path)
-                id_pre = f"{id_pre_base}_r{run_idx}"
-
-                print(f"  Processing: {input_file}")
-
-                adata = ann.read_h5ad(file_path)
-
-                save_dir = os.path.join(OUTPUT_DIR, id_pre)
-                file_id = id_pre
-
-                main_single(adata, save_dir, file_id, simulate=simulate)
-
-                print(f"  Saved: {id_pre}.h5ad")
-                logging.info(f"Success: {input_file} run {run_idx}")
-
-                gc.collect()
-
-            except Exception as e:
-                logging.error(f"Error processing {file_path} run {run_idx}: {str(e)}", exc_info=True)
 
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\nInterrupted")
-    except Exception as e:
-        logging.error(f"Unhandled error: {e}", exc_info=True)
+    sys.exit(main())

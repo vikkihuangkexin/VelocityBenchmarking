@@ -1,49 +1,51 @@
-# TopicVelo Script
+# TopicVelo
 
-## Installation
-
-This pipeline requires Python packages for steps 1 and 3, and R with `fastTopics` for step 2.
+Run the [TopicVelo](https://github.com/chengfgao/TopicVelo) burst model and
+integrate its topic-specific cell transitions. The standalone Python runner
+calls R's fastTopics through `Rscript`.
 
 ```bash
-git clone https://github.com/chengfgao/TopicVelo.git && \
-conda env create -f environment.yml"
+python -m pip install 'topicvelo==0.0.2' 'scvelo==0.3.3'
+Rscript -e 'install.packages("fastTopics", repos = "https://cloud.r-project.org")'
 ```
 
-## Purpose
-- Compute topic-based velocity using a three-step pipeline involving data preprocessing, topic modeling with fastTopics (R), and velocity inference.
+## Run
 
-Workflow Overview
-1. **Step 1 (topic_velo_step1.py)**: Preprocess AnnData and export spliced/unspliced counts to matrix market format for topic modeling.
-2. **Step 2 (topic_velo_step2.R)**: Run fastTopics to fit topic models and perform differential expression analysis.
-3. **Step 3 (topic_velo_step3.py)**: Integrate topic assignments, compute velocity, and save results.
+Each H5AD needs raw integer `spliced` and `unspliced` counts, an annotation
+column in `obs`, and finite 2D coordinates in `obsm`. CSV paths resolve
+relative to the CSV file.
 
-Inputs
-- AnnData `.h5ad` file with `layers['spliced']` and `layers['unspliced']`.
-- For Step 1: `--data_dir` (default: './example')
-- For Step 2: `--counts_mtx`, `--genes_csv` (outputs from Step 1)
-- For Step 3: `--adata_path`, `--step2_dir`, `--input_dir` (Step 1 outputs and Step 2 dir)
+```csv
+dataset_name,file_path,modality,cluster_key,dimred_key
+sample,data/sample.h5ad,real,cell_type,X_umap
+simulation,data/simulation.h5ad,sim,milestone,X_dimred
+```
 
-Outputs
-- Step 1: `{num_id}_scNT_HH_filtered_SU_Counts.mtx`, `{num_id}_scNT_HH_filtered_SU_Genes_names.csv`, `{num_id}_scNT_HH_filtered_SU_Cells_names.csv` in `--save_dir`
-- Step 2: Various CSV files (CellWeights, de_postmean, de_lfsr, etc.) and RDS files in `--save_dir`
-- Step 3: `{sample_id}_topicvelo.h5ad` in `--save_dir/{sample_id}`
+```bash
+python TopicVelo.py --metadata-file datasets.csv --output-dir results
+```
 
-CLI Options
-- **Step 1**:
-  - `--data_dir`: input .h5ad file (default: './example')
-  - `--save_dir`: output directory (default: './example/output/topic-velo')
-- **Step 2**:
-  - `--counts_mtx`: path to Counts.mtx
-  - `--genes_csv`: path to Genes_names.csv
-  - `--save_dir`: output directory
-  - `--K`: number of topics (default: 8)
-- **Step 3**:
-  - `--adata_path`: input .h5ad file
-  - `--step2_dir`: directory with Step 2 outputs
-  - `--input_dir`: directory with Step 1 outputs
-  - `--save_dir`: output directory
+For one file, use `--input` with `--modality real|sim`, `--cluster-key`, and
+`--dimred-key`. Set `--jobs` for CPU parallelism or `--rscript` to select a
+different R installation. Use `--overwrite` to replace an existing result.
 
-Notes
-- Ensure R and fastTopics are installed for Step 2.
-- The pipeline assumes specific file naming conventions for intermediate files.
-- Default paths are set for example usage; adjust for actual data.
+## Output
+
+Each dataset writes `results/<dataset_name>/adata.h5ad`. Use
+`obsp['topicVelo_T']` for integrated cell transitions,
+`obsm['velocity_<basis>']` for the projection of those transitions, and
+`obs['pseudotime']` for diffusion pseudotime on the symmetrized transition
+graph. Pseudotime is computed separately in each connected component.
+Topic-specific kinetic estimates are in `varm`. TopicVelo's integrated
+result has no cell-by-gene velocity layer.
+
+<details>
+<summary>Preprocessing and topic fitting</summary>
+
+Real data require shared expression in at least 20 cells and use up to
+2,000 HVGs. Simulated data use a shared-cell threshold of zero and no HVG
+cap. fastTopics fits nonempty count rows and features, and its outputs are
+mapped back to the input axes. Topic-gene and steady-state cell selection
+are part of the burst model in both modes.
+
+</details>

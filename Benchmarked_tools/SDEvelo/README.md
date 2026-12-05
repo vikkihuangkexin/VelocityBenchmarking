@@ -1,33 +1,49 @@
-# SDEvelo Script
+# SDEvelo
 
-## Installation
+Run SDEvelo 0.2.12 on real or simulated scRNA counts. Install
+[SDEvelo](https://github.com/Liao-Xu/SDEvelo) with its PyTorch dependencies, and
+use scVelo 0.3.4 for the explicit preprocessing steps in this runner.
 
 ```bash
-conda create -n velo --yes python=3.9.0
-conda activate velo
-pip install sdevelo
+python -m pip install 'sdevelo==0.2.12' 'scvelo==0.3.4' torchsde
 ```
 
-## Train SDEvelo model and save processed AnnData with velocity results.
+## Run
 
-## Inputs
-- An AnnData `.h5ad` file provided to `--data_path`.
-- Required internals (recommended):
-  - `layers['spliced']` and `layers['unspliced']` for velocity computation
-  - `obs` column for cell types (default key: `cell_type`) or provide `--celltype_key`
-  - Optional: `obsm['X_dimred']` (will be copied to `obsm['X_umap']` in `--simulate` mode)
+Each H5AD needs counts in `X` and in the `spliced` and `unspliced` layers, one
+annotation column in `obs`, and finite 2D coordinates in `obsm`. Paths in the CSV
+are relative to the CSV file. Use a unique name for each dataset.
 
-Outputs
-- Saved AnnData at `<save_dir>/adata.h5ad` containing training/velocity results.
+```csv
+dataset_name,file_path,modality,cluster_key,dimred_key
+sample,data/sample.h5ad,real,cell_type,X_umap
+simulation,data/simulation.h5ad,sim,milestone,X_dimred
+```
 
-CLI
-- `--data_path` (required): path to input `.h5ad` file
-- `--save_dir` (required): directory to write outputs
-- `--celltype_key`: obs column used for cell/cluster labels (default: `cell_type`)
-- `--gpu`: GPU id to use; set `-1` for CPU
-- `--n_epochs`: number of training epochs (default follows `sdevelo.Config`)
-- `--simulate`: if set, relax preprocessing (sets `min_shared_counts=None`), sets all cells' cluster label to `'milestone'`, and if present copies `obsm['X_dimred']` to `obsm['X_umap']`.
+```bash
+python SDEvelo.py --metadata-file datasets.csv --output-dir results
+```
 
-Notes
-- The script no longer uses hardcoded local paths; provide `--data_path` and `--save_dir`.
-- If using simulated data, pass `--simulate` to avoid aggressive filtering and ensure embeddings/cluster labels are compatible with downstream evaluation.
+For one file, use `--input` with `--modality real|sim`, `--cluster-key`, and
+`--dimred-key`. The default device is CPU. Use `--gpu 0` for the first visible
+CUDA device, `--jobs` to set velocity-graph parallelism, or `--n-epochs` to change
+the training length. Use `--overwrite` to replace an existing result.
+
+## Output
+
+Each dataset writes `results/<dataset_name>/adata.h5ad` with
+`layers['sde_velocity']`, `obsm['sde_velocity_<basis>']` projected by scVelo on
+the supplied coordinates, and `obs['latent_time']` (also saved as
+`obs['pseudotime']`). For `X_dimred`, the projection key is
+`sde_velocity_dimred`.
+
+<details>
+<summary>Preprocessing</summary>
+
+Real data use a 20 shared-count minimum and up to 2,000 highly variable
+genes. Simulated data use a zero shared-count minimum and no HVG cap.
+Both modes normalize counts and compute expression-space neighbors and
+moments before training. Existing cell annotations and supplied projection
+coordinates are retained.
+
+</details>

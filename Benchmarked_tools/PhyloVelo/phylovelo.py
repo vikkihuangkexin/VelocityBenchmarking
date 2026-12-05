@@ -88,7 +88,7 @@ def read_input(row):
                 raise KeyError(f"Missing layers[{layer!r}]")
             counts = h5_matrix(handle["layers"][layer])
         obsm = {}
-        keys = {row["coordinate_key"], "X_pca", row["clone_key"]} - {""}
+        keys = {row["coordinate_key"], "X_umap", "X_pca", row["clone_key"]} - {""}
         for key in keys:
             if key in handle["obsm"]:
                 obsm[key] = h5_matrix(handle["obsm"][key])
@@ -98,15 +98,15 @@ def read_input(row):
         raise KeyError(f"Missing obsm[{row['clone_key']!r}]")
     if counts.shape != (len(obs), len(var)):
         raise ValueError("Count matrix shape disagrees with obs and var")
-    if not obs.index.is_unique or not var.index.is_unique:
-        raise ValueError("Cell and gene names must be unique")
+    if not var.index.is_unique:
+        raise ValueError("Gene names must be unique")
     values = counts.data if sparse.issparse(counts) else np.asarray(counts).ravel()
     if values.size == 0 or not np.isfinite(values).all() or np.any(values < 0) or np.any(values != np.floor(values)):
         raise ValueError("PhyloVelo needs finite nonnegative integer counts")
     positive = np.asarray(counts.sum(axis=1)).ravel() > 0
     if not positive.any():
         raise ValueError("All cells have zero count library size")
-    removed = int((~positive).sum())
+    removed = int((~positive).sum()) if row["modality"] != "sim" else 0
     if removed:
         obs = obs.iloc[positive].copy()
         counts = counts[positive].copy()
@@ -168,7 +168,9 @@ def get_clock(obs, obsm, row):
     return clock, train, description
 
 
-def select_genes(counts, names, train, n_genes):
+def select_genes(counts, names, train, n_genes, simulate):
+    if simulate:
+        return np.ones(len(names), dtype=bool)
     if not 2 <= n_genes <= len(names):
         raise ValueError("--genes must be between 2 and the input gene count")
     temporary = ad.AnnData(X=counts[train].copy(), var=pd.DataFrame(index=names.copy()))
@@ -192,7 +194,7 @@ def make_output(obs, var, obsm, counts, selected, clock, train, row):
     raw = counts[:, selected].copy()
     output = ad.AnnData(X=raw.copy(), obs=obs.copy(), var=var.iloc[np.flatnonzero(selected)].copy())
     output.layers["raw_count"] = raw
-    for key in (row["coordinate_key"], "X_pca"):
+    for key in {row["coordinate_key"], "X_umap", "X_pca"}:
         if key in obsm:
             values = np.asarray(obsm[key], dtype=float)
             if values.shape[0] != output.n_obs or not np.isfinite(values).all():
@@ -201,7 +203,7 @@ def make_output(obs, var, obsm, counts, selected, clock, train, row):
     coords = output.obsm[row["coordinate_key"]]
     if coords.shape != (output.n_obs, 2):
         raise ValueError("PhyloVelo requires 2D coordinates")
-    output.obsm["X_umap"] = coords.copy()
+    output.obsm[f"X_{row['basis']}"] = coords.copy()
     output.obs["phylovelo_clock"] = clock
     output.obs["phylovelo_training_cell"] = train
     sc.pp.normalize_total(output, target_sum=1e4)
@@ -212,20 +214,26 @@ def make_output(obs, var, obsm, counts, selected, clock, train, row):
 def infer(output, clock, train, row):
     raw = output.layers["raw_count"]
     dense = raw.toarray() if sparse.issparse(raw) else np.asarray(raw)
-    counts = pd.DataFrame(dense.astype(np.float32, copy=False),
-                          index=output.obs_names, columns=output.var_names)
-    coords = pd.DataFrame(output.obsm["X_umap"], index=output.obs_names,
-                          columns=["UMAP1", "UMAP2"])
-    data = pv.scData(count=counts, Xdr=coords, cell_names=list(output.obs_names), cell_generation=clock)
-    fit = pv.scData(count=counts.iloc[np.flatnonzero(train)],
-                    cell_names=list(output.obs_names[train]), cell_generation=clock[train])
+    names = output.obs_names if output.obs_names.is_unique else pd.Index(map(str, range(output.n_obs)))
+    counts = pd.DataFrame(dense.astype(np.float32, copy=False), index=names, columns=output.var_names)
+    coords = pd.DataFrame(output.obsm[row["coordinate_key"]], index=names, columns=["dim1", "dim2"])
+    data = pv.scData(count=counts, Xdr=coords, cell_names=list(names), cell_generation=clock)
+    training_counts = counts.iloc[np.flatnonzero(train)]
+    # Constant columns have undefined Spearman correlations in the upstream fit.
+    variable = training_counts.max(axis=0).ne(training_counts.min(axis=0))
+    if not variable.any():
+        raise ValueError("No gene varies across training cells")
+    fit = pv.scData(count=training_counts.loc[:, variable],
+                    cell_names=list(names[train]), cell_generation=clock[train])
     pv.velocity_inference(fit, time=clock[train], cutoff=row["cutoff"], target="count")
     gene_velocity = np.asarray(fit.velocity, dtype=float)
-    if gene_velocity.shape != (output.n_vars,) or not np.isfinite(gene_velocity).all():
+    if gene_velocity.shape != (int(variable.sum()),) or not np.isfinite(gene_velocity).all():
         raise ValueError("Invalid gene-wise PhyloVelo slope")
     if not fit.megs or not np.any(gene_velocity):
         raise ValueError("No usable monotonically expressed genes")
-    data.velocity, data.megs = gene_velocity, fit.megs
+    slopes = np.zeros(output.n_vars, dtype=float)
+    slopes[variable.to_numpy()] = gene_velocity
+    data.velocity, data.megs = slopes, fit.megs
     pv.velocity_embedding(data, target="count", n_neigh=row["embedding_neighbors"], direction="backward")
     backward = np.asarray(data.velocity_embeded, dtype=float).copy()
     if backward.shape != (output.n_obs, 2) or not np.isfinite(backward).all():
@@ -242,17 +250,28 @@ def infer(output, clock, train, row):
         raise ValueError("Invalid forward projection")
     if not np.any(np.linalg.norm(forward, axis=1) > 0):
         raise ValueError("All forward projected velocities are zero")
-    output.var["phylovelo_gene_velocity"] = gene_velocity.astype(np.float32)
+    output.var["phylovelo_gene_velocity"] = slopes.astype(np.float32)
     output.var["phylovelo_meg"] = output.var_names.isin(fit.megs)
     for key, table in (("pval", fit.pvals), ("qval", fit.qvals)):
         output.var[f"phylovelo_{key}"] = table.iloc[0].reindex(output.var_names).to_numpy(dtype=float)
     output.obsm["phylovelo_velocity"] = forward.astype(np.float32)
-    output.obsm["phylovelo_velocity_umap"] = output.obsm["phylovelo_velocity"].copy()
+    projected = f"phylovelo_velocity_{row['basis']}"
+    output.obsm[projected] = output.obsm["phylovelo_velocity"].copy()
     output.obsm["phylovelo_velocity_backward"] = backward.astype(np.float32)
-    output.obsm["phylovelo_velocity_backward_umap"] = output.obsm["phylovelo_velocity_backward"].copy()
-    add_embedding_velocity_graph(output, vkey="phylovelo_velocity",
-                                 velocity_key="phylovelo_velocity_umap",
-                                 n_neighbors=row["graph_neighbors"])
+    output.obsm[f"phylovelo_velocity_backward_{row['basis']}"] = output.obsm["phylovelo_velocity_backward"].copy()
+    graph_input = output
+    if row["basis"] != "umap":
+        # The fork's graph helper addresses its coordinates as X_umap.
+        graph_input = ad.AnnData(obs=pd.DataFrame(index=names))
+        graph_input.obsm["X_umap"] = coords.to_numpy()
+        graph_input.obsm[projected] = output.obsm[projected]
+    add_embedding_velocity_graph(graph_input, vkey="phylovelo_velocity",
+                                 velocity_key=projected, n_neighbors=row["graph_neighbors"])
+    if graph_input is not output:
+        output.uns.update(graph_input.uns)
+        params = output.uns["phylovelo_velocity_embedding_graph_params"]
+        params["basis"] = row["coordinate_key"]
+        params["edge_score"] = "cosine(forward velocity, embedding displacement)"
     output.obs["phylovelo_pseudotime"] = pseudotime.astype(np.float32)
     output.obs["phylovelo_pseudotime_normalized"] = (
         (pseudotime - pseudotime.min()) / np.ptp(pseudotime)
@@ -270,17 +289,18 @@ def plot_result(output, row, directory):
     key = row["annotation_key"]
     if key not in output.obs:
         raise KeyError(f"Missing obs[{key!r}] for plotting")
-    velocity = output.obsm["phylovelo_velocity_umap"]
+    basis = row["basis"]
+    velocity = output.obsm[f"phylovelo_velocity_{basis}"]
     plots = (
-        ("embedding", lambda: scv.pl.scatter(output, basis="umap", color=key, show=False)),
+        ("embedding", lambda: scv.pl.scatter(output, basis=basis, color=key, show=False)),
         ("stream", lambda: scv.pl.velocity_embedding_stream(
-            output, basis="umap", vkey="phylovelo_velocity", V=velocity,
+            output, basis=basis, vkey="phylovelo_velocity", V=velocity,
             color=key, show=False)),
         ("grid", lambda: scv.pl.velocity_embedding_grid(
-            output, basis="umap", vkey="phylovelo_velocity", V=velocity,
+            output, basis=basis, vkey="phylovelo_velocity", V=velocity,
             color=key, show=False)),
         ("pseudotime", lambda: scv.pl.scatter(
-            output, basis="umap", color="phylovelo_pseudotime_normalized", show=False)),
+            output, basis=basis, color="phylovelo_pseudotime_normalized", show=False)),
     )
     for name, draw in plots:
         draw()
@@ -299,12 +319,14 @@ def make_row(source, base, args):
     if not name or name in {".", ".."} or Path(name).name != name or "/" in name or "\\" in name:
         raise ValueError(f"Invalid dataset ID: {name!r}")
     modality = (source.get("modality") or args.modality or "").lower()
-    if modality not in {"scrna", "lineage"}:
-        raise ValueError(f"{name}: modality must be scrna or lineage")
+    if modality == "scrna":
+        modality = "real"
+    if modality not in {"real", "sim", "lineage"}:
+        raise ValueError(f"{name}: modality must be real, sim, or lineage")
     annotation = source.get("cluster_key") or args.annotation_key
     coordinate = source.get("dimred_key") or args.coordinate_key
     if not annotation or not coordinate:
-        raise ValueError(f"{name}: annotation_key and coordinate_key are required")
+        raise ValueError(f"{name}: cluster_key and dimred_key are required")
     paths = [part.strip() for part in source.get("lineage_paths", "").split("|") if part.strip()]
     paths = paths or args.lineage_path or []
     clock_key = source.get("clock_key") or args.clock_key or ""
@@ -312,7 +334,7 @@ def make_row(source, base, args):
     mode = (source.get("clock_mode") or args.clock_mode or ("obs" if clock_key else "path")).lower()
     if mode not in {"path", "obs", "clone_size"}:
         raise ValueError(f"{name}: invalid clock_mode")
-    if mode == "path" and modality != "scrna":
+    if mode == "path" and modality == "lineage":
         raise ValueError(f"{name}: lineage mode requires a numeric or clone-size clock")
     if mode == "path" and not paths:
         raise ValueError(f"{name}: path clock needs lineage_paths")
@@ -323,13 +345,14 @@ def make_row(source, base, args):
     row = {
         "dataset_id": name, "file_path": path, "modality": modality,
         "annotation_key": annotation, "coordinate_key": coordinate,
-        "count_layer": source.get("count_layer") or args.count_layer or "X",
+        "basis": coordinate[2:] if coordinate.startswith("X_") else coordinate,
+        "count_layer": source.get("count_layer") or args.count_layer or ("spliced" if modality == "sim" else "X"),
         "clock_mode": mode, "clock_key": clock_key, "clone_key": clone_key,
         "lineage_paths": paths, "genes": int(source.get("genes") or args.genes),
         "cutoff": float(source.get("cutoff") or args.cutoff),
         "embedding_neighbors": int(source.get("embedding_neighbors") or args.embedding_neighbors),
         "pseudotime_neighbors": int(source.get("pseudotime_neighbors") or args.pseudotime_neighbors or
-                                    (10 if modality == "scrna" else 30)),
+                                    (30 if modality == "lineage" else 10)),
         "pseudotime_sample": float(source.get("pseudotime_sample") or args.pseudotime_sample),
         "graph_neighbors": int(source.get("graph_neighbors") or args.graph_neighbors),
         "clone_min": int(source.get("clone_min") or args.clone_min),
@@ -370,7 +393,7 @@ def run_one(row, output_dir, plot_dir, overwrite):
     if row["annotation_key"] not in obs:
         raise KeyError(f"Missing obs[{row['annotation_key']!r}]")
     clock, train, description = get_clock(obs, obsm, row)
-    selected = select_genes(counts, var.index, train, row["genes"])
+    selected = select_genes(counts, var.index, train, row["genes"], row["modality"] == "sim")
     output = make_output(obs, var, obsm, counts, selected, clock, train, row)
     n_megs = infer(output, clock, train, row)
     output.uns["phylovelo_run"] = {
@@ -378,7 +401,7 @@ def run_one(row, output_dir, plot_dir, overwrite):
         "count_source": row["count_layer"], "clock_source": description,
         "clock_mode": row["clock_mode"], "lineage_paths": row["lineage_paths"],
         "zero_count_cells_removed": removed, "n_training_cells": int(train.sum()),
-        "n_hvg": int(output.n_vars), "n_megs": n_megs, "cutoff": row["cutoff"],
+        "n_genes": int(output.n_vars), "n_megs": n_megs, "cutoff": row["cutoff"],
         "embedding_neighbors": row["embedding_neighbors"],
         "pseudotime_neighbors": row["pseudotime_neighbors"],
         "pseudotime_sample": row["pseudotime_sample"],
@@ -401,10 +424,10 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--plot-dir", type=Path, help="Optional PNG output directory")
     parser.add_argument("--overwrite", action="store_true")
-    parser.add_argument("--dataset-id")
-    parser.add_argument("--modality", choices=("scrna", "lineage"))
-    parser.add_argument("--annotation-key")
-    parser.add_argument("--coordinate-key")
+    parser.add_argument("--dataset-name", "--dataset-id", dest="dataset_id")
+    parser.add_argument("--modality", choices=("real", "sim", "lineage", "scrna"))
+    parser.add_argument("--cluster-key", "--annotation-key", dest="annotation_key")
+    parser.add_argument("--dimred-key", "--coordinate-key", dest="coordinate_key")
     parser.add_argument("--count-layer", help="Integer counts in X or this layer")
     parser.add_argument("--clock-mode", choices=("path", "obs", "clone_size"))
     parser.add_argument("--clock-key", help="Numeric obs column")

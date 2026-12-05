@@ -22,11 +22,6 @@ def ensure_spatial_basis(adata) -> None:
         adata.obsm["X_spatial"] = adata.obsm["spatial"].copy()
 
 
-def choose_simulated_top_genes(n_vars: int) -> int:
-    """Use the gene-count rule from the original scRNA simulation runner."""
-    return min((n_vars // 500) * 500, n_vars, 500) if n_vars < 10000 else 2000
-
-
 def dataset_id(value: str) -> str:
     value = value.strip()
     if not value or value in {".", ".."} or Path(value).name != value or "/" in value or "\\" in value:
@@ -83,56 +78,57 @@ def validate_input(adata, name: str, cluster_key: str, coordinate_key: str) -> N
         raise ValueError(f"{name}: obsm[{coordinate_key!r}] must contain finite 2D coordinates")
 
 
-def prepare_scrna(adata, cluster_key: str, coordinate_key: str, simulate: bool, args) -> dict:
-    if simulate:
-        top_genes = choose_simulated_top_genes(adata.n_vars)
-        if top_genes < 1:
-            raise ValueError("The scRNA simulation gene-count rule selected no genes")
-        scv.pp.filter_and_normalize(adata, min_shared_counts=None, n_top_genes=top_genes)
-        if "X_umap" not in adata.obsm:
-            adata.obsm["X_umap"] = np.asarray(adata.obsm[coordinate_key]).copy()
-    else:
-        top_genes = 2000
-        scv.pp.filter_and_normalize(adata, min_shared_counts=20, n_top_genes=top_genes)
-    scv.pp.moments(adata, n_neighbors=args.moments_n_neighbors)
+def expression_moments(adata, n_neighbors):
+    n_pcs = min(30, adata.n_vars - 1, adata.n_obs - 1)
+    if n_pcs < 2:
+        raise ValueError("STT requires at least three cells and three genes after preprocessing")
+    sc.pp.pca(adata, n_comps=n_pcs, use_highly_variable=False)
+    sc.pp.neighbors(adata, n_neighbors=min(n_neighbors, adata.n_obs - 1), use_rep="X_pca")
+    scv.pp.moments(adata, n_neighbors=None, n_pcs=None)
+
+
+def prepare_scrna(adata, cluster_key: str, simulate: bool, args) -> dict:
+    top_genes = 0 if simulate else 2000
+    min_counts = 0 if simulate else 20
+    scv.pp.filter_and_normalize(adata, min_shared_counts=min_counts)
+    sc.pp.log1p(adata)
+    if 0 < top_genes < adata.n_vars:
+        sc.pp.highly_variable_genes(adata, n_top_genes=top_genes, flavor="seurat", subset=True)
+    expression_moments(adata, args.moments_n_neighbors)
     adata.obs["attractor"] = adata.obs[cluster_key].astype("category")
     return {"simulate": simulate, "n_top_genes": top_genes,
-            "min_shared_counts": "none" if simulate else 20,
+            "min_shared_counts": min_counts,
             "moments_n_neighbors": args.moments_n_neighbors}
 
 
-def prepare_spatial(adata, name: str, cluster_key: str, coordinate_key: str):
+def prepare_spatial(adata, name: str, cluster_key: str, coordinate_key: str, simulate: bool):
     original_cells = adata.n_obs
+    min_type_size, top_genes, min_counts = (0, 0, 0) if simulate else (10, 2000, 1)
     counts = adata.obs[cluster_key].value_counts()
-    rare = counts[counts < 10].index
-    adata = adata[~adata.obs[cluster_key].isin(rare)].copy()
+    rare = counts[counts < min_type_size].index
+    retained = ~adata.obs[cluster_key].isin(rare).to_numpy()
+    adata = adata[retained].copy()
     if adata.n_obs == 0:
         raise ValueError(f"{name}: rare-class filtering removed every cell")
     adata.obs[cluster_key] = adata.obs[cluster_key].astype("category").cat.remove_unused_categories()
-    adata.var_names_make_unique()
-    adata.obs_names_make_unique()
     adata.obs["attractor"] = adata.obs[cluster_key].astype("category")
     adata.obsm["spatial"] = np.asarray(adata.obsm[coordinate_key]).copy()
     ensure_spatial_basis(adata)
-    if adata.n_vars > 2000:
-        sc.pp.highly_variable_genes(adata, layer="spliced", flavor="seurat_v3", n_top_genes=2000)
+    if 0 < top_genes < adata.n_vars:
+        sc.pp.highly_variable_genes(adata, layer="spliced", flavor="seurat_v3", n_top_genes=top_genes)
         adata = adata[:, adata.var["highly_variable"]].copy()
-    scv.pp.filter_and_normalize(adata, min_shared_counts=1)
-    n_pcs = min(30, adata.n_vars - 1, adata.n_obs - 1)
-    if n_pcs < 2:
-        raise ValueError(f"{name}: too few cells or genes for spatial STT PCA")
-    scv.pp.neighbors(adata, n_neighbors=min(30, adata.n_obs - 1), n_pcs=n_pcs)
-    scv.pp.moments(adata)
+    scv.pp.filter_and_normalize(adata, min_shared_counts=min_counts)
+    expression_moments(adata, 30)
     adata.obsm["X_stt_spatial"] = np.asarray(adata.obsm[coordinate_key]).copy()
     sc.pp.neighbors(adata, use_rep="X_stt_spatial", n_neighbors=min(20, adata.n_obs - 1),
                     key_added="spatial")
     graph = adata.obsp["spatial_connectivities"]
     if graph.nnz - np.count_nonzero(graph.diagonal()) == 0:
         raise ValueError(f"{name}: spatial graph has no between-cell edges")
-    return adata, {"hvg_flavor": "seurat_v3", "hvg_top_genes": 2000,
-                   "min_shared_counts": 1, "spatial_neighbors": 20,
-                   "min_cells_per_type": 10,
-                   "rare_class_cells_removed": original_cells - adata.n_obs}
+    return adata, retained, {"hvg_flavor": "seurat_v3", "hvg_top_genes": top_genes,
+                             "min_shared_counts": min_counts, "spatial_neighbors": 20,
+                             "min_cells_per_type": min_type_size,
+                             "rare_class_cells_removed": original_cells - adata.n_obs}
 
 
 def run_one(row: dict, output_dir: Path, args) -> Path:
@@ -143,35 +139,53 @@ def run_one(row: dict, output_dir: Path, args) -> Path:
         raise FileExistsError(f"Output already exists: {destination}")
     adata = sc.read_h5ad(row["file_path"])
     validate_input(adata, name, cluster_key, coordinate_key)
+    if not adata.var_names.is_unique:
+        raise ValueError(f"{name}: gene names must be unique")
+    input_embeddings = {
+        key: np.asarray(adata.obsm[key]).copy()
+        for key in {coordinate_key, "X_umap"} if key in adata.obsm
+    }
+    original_obs = adata.obs.copy()
+    adata.obs_names_make_unique()
     if modality.startswith("spatial-"):
-        adata, preprocessing = prepare_spatial(adata, name, cluster_key, coordinate_key)
+        adata, retained, preprocessing = prepare_spatial(
+            adata, name, cluster_key, coordinate_key, modality == "spatial-sim"
+        )
+        original_obs = original_obs.iloc[retained]
+        input_embeddings = {key: values[retained] for key, values in input_embeddings.items()}
         n_states = int(adata.obs["attractor"].nunique())
         settings = {"n_states": n_states, "n_iter": 15,
                     "weight_connectivities": 0.5,
                     "n_components": max(20, n_states), "n_neighbors": 20,
-                    "thresh_ms_gene": args.spatial_thresh_ms_gene,
+                    "thresh_ms_gene": 0 if modality == "spatial-sim" else args.spatial_thresh_ms_gene,
                     "use_spatial": True, "spa_weight": 0.3,
                     "spa_conn_key": "spatial", "thresh_entropy": 0.1,
                     "monitor_mode": False, "n_jobs": args.spatial_n_jobs}
     else:
-        preprocessing = prepare_scrna(adata, cluster_key, coordinate_key, modality == "sim", args)
+        preprocessing = prepare_scrna(adata, cluster_key, modality == "sim", args)
         n_states = (args.dyn_n_states if args.dyn_n_states is not None
                     else int(adata.obs["attractor"].nunique()))
         settings = {"n_states": n_states, "n_iter": args.dyn_n_iter,
                     "weight_connectivities": args.dyn_weight_connectivities,
                     "n_components": args.dyn_n_components,
                     "n_neighbors": args.dyn_n_neighbors,
-                    "thresh_ms_gene": args.dyn_thresh_ms_gene,
+                    "thresh_ms_gene": 0 if modality == "sim" else args.dyn_thresh_ms_gene,
                     "use_spatial": args.dyn_use_spatial,
                     "spa_weight": args.dyn_spa_weight,
-                    "thresh_entropy": args.dyn_thresh_entropy}
+                    "thresh_entropy": args.dyn_thresh_entropy, "n_jobs": args.jobs}
     if n_states < 2:
         raise ValueError(f"{name}: STT requires at least two annotated states")
+    settings["n_neighbors"] = min(settings["n_neighbors"], adata.n_obs - 1)
+    settings["n_components"] = min(settings["n_components"], adata.n_obs - 1)
     result = st.tl.dynamical_iteration(adata, return_aggr_obj=True, **settings)
     if result is None or "vj" not in result.layers or "Ms" not in result.layers:
         raise ValueError(f"{name}: STT did not return vj and Ms layers")
-    if result.n_obs != adata.n_obs or not result.obs_names.equals(adata.obs_names):
+    positional_ids = [str(i) for i in range(adata.n_obs)]
+    if result.n_obs != adata.n_obs or (
+        not result.obs_names.equals(adata.obs_names) and list(result.obs_names) != positional_ids
+    ):
         raise ValueError(f"{name}: aggregated cell order differs from the input")
+    result = result.copy()
     for key in ("vj", "Ms"):
         if result.layers[key].shape != result.shape:
             raise ValueError(f"{name}: {key} layer shape differs from the result")
@@ -179,14 +193,31 @@ def run_one(row: dict, output_dir: Path, args) -> Path:
     values = velocity.data if sparse.issparse(velocity) else np.asarray(velocity)
     if not np.isfinite(values).all() or not np.any(values != 0):
         raise ValueError(f"{name}: vj contains non-finite values or is entirely zero")
-    result.obs[cluster_key] = adata.obs[cluster_key].to_numpy()
-    result.obsm[coordinate_key] = np.asarray(adata.obsm[coordinate_key]).copy()
+    selected_genes = list(adata.uns["da_out"]["gene_select"])
+    if result.var_names.tolist() != [gene + "_u" for gene in selected_genes] + selected_genes:
+        raise ValueError(f"{name}: unexpected order of joint unspliced and spliced features")
+    source_genes = selected_genes + selected_genes
+    for column in adata.var.columns.difference(result.var.columns, sort=False):
+        result.var[column] = adata.var.loc[source_genes, column].array
+    result.var["stt_source_gene"] = source_genes
+    result.var["stt_rna"] = np.repeat(["unspliced", "spliced"], len(selected_genes))
+    basis = coordinate_key[2:] if coordinate_key.startswith("X_") else coordinate_key
+    scv.tl.velocity_graph(result, vkey="vj", xkey="Ms", n_jobs=args.jobs,
+                         backend="threading", show_progress_bar=False)
+    result.obsm.update(input_embeddings)
+    result.obsm[f"X_{basis}"] = input_embeddings[coordinate_key]
     if modality.startswith("spatial-"):
-        result.obsm["spatial"] = np.asarray(adata.obsm[coordinate_key]).copy()
-        ensure_spatial_basis(result)
-        result.obsm.pop("macrostates_fwd_memberships", None)
-    elif modality == "sim":
-        result.obsm["X_umap"] = np.asarray(adata.obsm["X_umap"]).copy()
+        result.obsm["spatial"] = input_embeddings[coordinate_key]
+        result.obsm["X_spatial"] = input_embeddings[coordinate_key]
+    if "macrostates_fwd_memberships" in result.obsm:
+        result.obsm["macrostates_fwd_memberships"] = np.asarray(result.obsm["macrostates_fwd_memberships"])
+    scv.tl.velocity_embedding(result, basis=basis, vkey="vj", all_comps=True)
+    scv.tl.velocity_pseudotime(result, vkey="vj")
+    result.obs["pseudotime"] = result.obs["vj_pseudotime"]
+    result.obs_names = original_obs.index
+    for column in original_obs.columns.difference(result.obs.columns, sort=False):
+        result.obs[column] = original_obs[column].array
+    result.obs[cluster_key] = original_obs[cluster_key].array
     result.uns["stt_run_config"] = {
         "dataset_id": name, "modality": modality,
         "cluster_key": cluster_key, "coordinate_key": coordinate_key,
@@ -205,9 +236,10 @@ def main() -> None:
     inputs.add_argument("--metadata-file", type=Path, help="CSV with explicit annotation and coordinate keys")
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--modality", choices=("real", "sim", "spatial-real", "spatial-sim"), help="Required with --input")
-    parser.add_argument("--dataset-id", help="Output ID; defaults to the input filename stem")
+    parser.add_argument("--dataset-name", "--dataset-id", dest="dataset_id", help="Output ID; defaults to the input filename stem")
     parser.add_argument("--cluster-key", help="Existing adata.obs annotation key")
-    parser.add_argument("--coordinate-key", help="Existing adata.obsm coordinate key")
+    parser.add_argument("--dimred-key", "--coordinate-key", dest="coordinate_key", help="Existing adata.obsm coordinate key")
+    parser.add_argument("--jobs", type=int, default=8, help="Workers for the velocity graph")
     parser.add_argument("--moments-n-neighbors", type=int, default=50)
     parser.add_argument("--dyn-n-states", type=int)
     parser.add_argument("--dyn-n-iter", type=int, default=15)
@@ -215,20 +247,20 @@ def main() -> None:
     parser.add_argument("--dyn-n-components", type=int, default=21)
     parser.add_argument("--dyn-n-neighbors", type=int, default=20)
     parser.add_argument("--dyn-thresh-ms-gene", type=float, default=0.2)
-    parser.add_argument("--dyn-use-spatial", type=parse_boolean, default=True)
+    parser.add_argument("--dyn-use-spatial", type=parse_boolean, default=False)
     parser.add_argument("--dyn-spa-weight", type=float, default=0.3)
     parser.add_argument("--dyn-thresh-entropy", type=float, default=0.1)
     parser.add_argument("--spatial-thresh-ms-gene", type=float, default=0)
     parser.add_argument("--spatial-n-jobs", type=int, default=1)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
-    if args.spatial_n_jobs < 1:
-        parser.error("--spatial-n-jobs must be positive")
+    if min(args.spatial_n_jobs, args.jobs) < 1:
+        parser.error("--jobs and --spatial-n-jobs must be positive")
     if args.metadata_file:
         rows = read_manifest(args.metadata_file)
     else:
         if not args.modality or not args.cluster_key or not args.coordinate_key:
-            parser.error("--modality, --cluster-key, and --coordinate-key are required with --input")
+            parser.error("--modality, --cluster-key, and --dimred-key are required with --input")
         rows = [{"dataset_id": dataset_id(args.dataset_id or args.input.stem),
                  "file_path": args.input, "modality": args.modality,
                  "cluster_key": args.cluster_key, "coordinate_key": args.coordinate_key}]

@@ -6,23 +6,19 @@ Place it at `VelocityBenchmarking/Simulation_generate/scMultisim_Multiome/`.
 Only code and task manifests are distributed. Task manifests describe planned
 runs, not a claim that every listed dataset has been generated successfully.
 
-## Where cisTopic and chromVAR are run
+## Pre-processing with cisTopic and chromVAR
 
-**Actual chromVAR deviation Z-scores are computed inside
+**chromVAR are computed inside
 [`01_simulate.R`](01_simulate.R), in the section
 `03 chromVAR (synthetic annotation mode)`.** Despite its filename, this
 script performs both simulation and chromVAR preprocessing when enabled.
 It calls `chromVAR::getBackgroundPeaks()` and
-`chromVAR::computeDeviations()`; there is no separate chromVAR script to run.
+`chromVAR::computeDeviations()`.
 
 **cisTopic modeling is performed in
 [`03_run_cistopic.py`](03_run_cistopic.py)** using pycisTopic collapsed
 Gibbs sampling. The driver [`run.py`](run.py) runs both stages.
 
-[`05_add_tf_activity.py`](05_add_tf_activity.py) is a separate, optional
-TF-activity approximation. It does not calculate chromVAR deviations.
-See [chromVAR preprocessing and optional TF-activity proxy](#chromvar-preprocessing-and-optional-tf-activity-proxy)
-for execution settings, outputs, and the distinction between these modes.
 
 ## Files
 

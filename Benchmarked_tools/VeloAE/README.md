@@ -1,52 +1,56 @@
-# VeloAE Script
+# VeloAE
 
-## Installation
+`VeloAE.py` fits the VeloAE graph autoencoder once per dataset and exports its
+latent-space velocity.
 
-```bash
-git clone https://github.com/qiaochen/VeloAE.git && \
-cd VeloAE && \
-conda install python=3.7 && \
-pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124 --retries 10 --timeout 300 && \
-pip install torch-scatter -f https://data.pyg.org/whl/torch-2.6.0+cu124.html && \
-pip install torch-sparse -f https://data.pyg.org/whl/torch-2.6.0+cu124.html && \
-pip install torch-geometric && \
-pip install .
-```
+## Install
 
-## Purpose
-- Helper script to run the VeloAE `veloproj` command for training/projecting a VeloAE model on an AnnData dataset.
-
-Notes & Reference
-- This repository includes a small runner `veloae.sh` that invokes `veloproj` with recommended defaults.
-- Upstream project: https://github.com/qiaochen/VeloAE (refer there for full model details and options).
-
-Dependencies
-- `veloproj` must be installed and available on PATH (from VeloAE project or package providing the binary).
-- CUDA (optional): script defaults to `--device cuda:0`; change to CPU if needed.
-
-Inputs
-- `input.h5ad`: AnnData file containing the dataset (must include layers/obs expected by VeloAE).
-- `output_dir`: directory where model and outputs will be saved.
-- `celltype_key`: obs column used as `vis_type_col` for visualization/conditioning.
-- `vis_key`: embedding key used for visualization (e.g., `umap`).
-
-Outputs
-- Model checkpoint: `<output_dir>/<input_prefix>_model.cpt`
-- Other outputs written to `<output_dir>` as produced by `veloproj`.
-
-Usage
+Use Python 3.9 and install PyTorch 2.5.1 for your CPU or CUDA device. Install the
+benchmark dependencies and the [pinned VeloAE 0.2.0 source](https://github.com/qiaochen/VeloAE/tree/2998bafddcd22de47555ba4fb878ab948a15728a).
 
 ```bash
-bash veloae.sh /path/to/input.h5ad ./example/output/veloae cell_type umap
+pip install 'numpy<2.1' scipy==1.13.1 anndata==0.10.9 scanpy==1.10.3 scvelo==0.3.3 scikit-learn==1.6.1 torch-geometric==2.6.1
+pip install 'git+https://github.com/qiaochen/VeloAE.git@2998bafddcd22de47555ba4fb878ab948a15728a'
 ```
 
-Parameters used by the script
-- Learning rate: `--lr 1e-5`
-- Gumbel-softmax temperature: `--gumbsoft_tau 5`
-- Number of scVelo jobs: `--scv_n_jobs 64`
-- Device: `--device cuda:0` (change to CPU if you don't have GPU)
-- Epochs: `--n-epochs 10000`
+## Run
 
-Customisation
-- Edit `veloae.sh` to adjust `veloproj` parameters (learning rate, epochs, device, etc.).
-- For reproducible runs, set seeds in the model's configuration or in `veloproj` arguments if supported.
+Download `VeloAE.py`. Each H5AD must contain `X`, raw `spliced` and `unspliced`
+layers, an annotation in `obs`, and an embedding in `obsm`. Cell and gene names
+must be unique. For real data, supply raw expression in `X`.
+
+```csv
+dataset_name,file_path,modality,cluster_key,dimred_key
+sample_a,data/sample_a.h5ad,real,cell_type,X_umap
+sample_b,data/sample_b.h5ad,sim,milestone,X_dimred
+```
+
+Paths can be absolute or relative to the CSV. Results are stored at
+`results/<dataset_name>/<dataset_name>_veloae.h5ad`.
+
+```bash
+python VeloAE.py --metadata-file datasets.csv --output-dir results
+```
+
+Use `--device cuda` for a visible GPU and `--overwrite` to refit existing results.
+
+## Output
+
+The result retains cell names, labels, and the requested coordinates. The native
+`layers['velocity']` is a 100-dimensional **latent-space** array.
+`uns['modeled_gene_names']` lists the input genes used to train the model.
+
+scVelo computes `obsm['velocity_<basis>']` and
+`obs['velocity_pseudotime']` from the latent velocity graph. The basis is the
+coordinate key without an initial `X_`. The derived time is also stored in
+`obs['pseudotime']` and can be undefined for some disconnected cells.
+
+<details>
+<summary>Preprocessing, model settings, and compatibility</summary>
+
+- The [upstream initialization](https://github.com/qiaochen/VeloAE/blob/2998bafddcd22de47555ba4fb878ab948a15728a/veloproj/util.py) uses `min_shared_counts=30`, 2,000 HVGs, 30-neighbor splicing moments, and an initial stochastic scVelo velocity. The real benchmark retains those settings. It uses the expression neighbor graph (`X`), temperature 5, offset fitting for latent velocity, a learning rate of `1e-5`, 10,000 epochs, and seed 42. The epoch budget follows the benchmark wrapper.
+- For `sim`, `X` is built from `spliced + unspliced` before upstream normalization. The upstream filtering call receives zero count and expression-cell thresholds and retains its 2,000-HVG target. The input `uns['top_genes']` is ignored. Stochastic velocity fitting and latent velocity regression apply their usual criteria.
+- The compatibility adapter recovers upstream kNN indices from the Scanpy 1.10 sparse distance graph. It caps PCA components on small matrices, preserving the default component count when the dimensions allow it.
+- `--epochs`, `--seed`, and `--threads` control the run. The native velocity columns belong to the VeloAE latent space. Training checkpoints and the loss plot are temporary.
+
+</details>

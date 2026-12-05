@@ -21,7 +21,7 @@ memory cost.
 | --- | --- | --- |
 | Real RNA, ATAC, lineage | `X_umap` | Explicit `cluster_key` or a column matching path labels |
 | Real spatial | `spatial` | Spatial annotations matching the path |
-| Ordinary RNA simulation | `X_dimred` | `milestone`, or an explicit annotation key |
+| Ordinary RNA simulation | `X_dimred` from the result H5AD | `milestone`, or an explicit annotation key, from the result H5AD |
 | ATAC simulation | `X_tsne` | `pseudo_celltype`, then `celltype`, then `cell_type`, or an explicit key |
 | Spatial simulation | `spatial` | `cell_type`, or an explicit annotation key |
 | Lineage-tracing/Bursting-tree RNA simulation | NPZ `X_basis` | Matching public reference NPZ under `--reference-dir` |
@@ -63,6 +63,16 @@ python Evaluation/Angle-consistency/angle_consistency.py \
 
 For an unfamiliar simulation, supply paths and `--topology-type custom`.
 For a simulation annotation override use `--milestone-key` or `--cluster-key`.
+
+Ordinary RNA simulations load a reference NPZ only when `--reference-dir`
+or the manifest field `reference_dir` is set. The NPZ supplies reference
+coordinates and true projected velocities. Use
+`<reference-dir>/<topology>/<dataset_id>_reference_data.npz` for study
+references, or put `<dataset_id>_reference_data.npz` directly in the
+reference directory. A missing or unalignable explicit reference is an error.
+Matching prefers unique reference IDs and uses saved coordinates to resolve
+repeated cell names. Lineage-tracing and Bursting-tree retain automatic
+discovery of the bundled study references.
 
 The standard manifest fields are `method,id,path,vkey,data_type`.
 `method,id,path` are mandatory; `data_type=real|sim` must be present or supplied
@@ -135,8 +145,9 @@ must exist in the result H5AD.
 The scRNA lineage reference retains its separate reciprocal KNN distance
 sum, arc-length anchors, and path-length-scaled spline smoothing. ATAC uses
 its own graph and branch rules. Bursting-tree references use edge/time NPZ
-metadata. Available NPZ truth enables ordinary RNA guide-point enhancement
-by default; `--no-gt-velocity-enhancement` disables it. Explicit enhancement
+metadata. An explicitly supplied ordinary RNA reference enables guide-point
+enhancement by default. Use `--no-gt-velocity-enhancement` to disable that
+enhancement while keeping the reference coordinates. Explicit enhancement
 requests fail when truth is unavailable.
 
 Optional manifest fields include `milestone_key,topology_type,annotation_h5ad,

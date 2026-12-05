@@ -47,6 +47,7 @@ from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.sparse import block_diag, csr_matrix, issparse
 from scipy.sparse.csgraph import dijkstra
+from scipy.spatial import cKDTree
 from scipy.spatial.distance import pdist
 from sklearn.cluster import KMeans
 from sklearn.neighbors import NearestNeighbors
@@ -644,7 +645,7 @@ def run_unified_angle_consistency(
     }
 
   # sim
-  resolved_reference_dir = resolve_reference_dir(reference_dir)
+  resolved_reference_dir = None
   if topology_type:
     try:
       topology_type = normalize_topology_type(topology_type)
@@ -654,36 +655,6 @@ def run_unified_angle_consistency(
         "If this is a real dataset ID, check data_type='real'."
       )
       return {"status": "error", "message": f"Invalid topology_type '{topology_type}': {e}.{hint}"}
-
-  gt_restore_ok = False
-  if resolved_modality == "atac":
-    atac_edges = _directed_segment_edges(path_segments or [])
-    require_atac_gt = gt_velocity_enhancement is True or (
-      gt_velocity_enhancement is None and len(atac_edges) == 1
-    )
-    if require_atac_gt:
-      if "true_velocity_tsne" not in adata.obsm:
-        return {"status": "error", "message": "ATAC reference guidance requires obsm['true_velocity_tsne']; use --no-gt-velocity-enhancement for geometry-only curves"}
-      gt = np.asarray(adata.obsm["true_velocity_tsne"])
-      if gt.shape != (adata.n_obs, 2):
-        return {"status": "error", "message": "ATAC true_velocity_tsne must be n_cells x 2"}
-      invalid_gt = ~np.isfinite(gt)
-      if np.any(invalid_gt) and not np.all(invalid_gt.any(axis=1) == invalid_gt.all(axis=1)):
-        return {"status": "error", "message": "ATAC true_velocity_tsne has partially non-finite rows"}
-      adata.obsm["ground_truth_velocity_tsne"] = gt
-      gt_restore_ok = True
-  elif resolved_modality != "spatial":
-    try:
-      gt_restore_ok, _ = add_ground_truth_velocity_dimred(
-        adata=adata, dataset_id=dataset, method_name=method,
-        velocity_key=velocity_key, raise_on_failure=False,
-        reference_dir=resolved_reference_dir,
-      )
-    except Exception:
-      gt_restore_ok = False
-
-  if gt_velocity_enhancement is True and not gt_restore_ok:
-    return {"status": "error", "message": "Requested ground-truth guidance is unavailable; supply a matching reference with true velocity"}
 
   resolved_milestone_key = cluster_key or milestone_key
   if resolved_modality == "spatial" and resolved_milestone_key == "milestone" and "cell_type" in adata.obs:
@@ -703,6 +674,41 @@ def run_unified_angle_consistency(
       else:
         return {"status": "error", "message": str(e)}
   normalized_topology = normalize_topology_type(inferred_topology)
+  gt_restore_ok = False
+  if resolved_modality == "atac":
+    atac_edges = _directed_segment_edges(path_segments or [])
+    require_atac_gt = gt_velocity_enhancement is True or (
+      gt_velocity_enhancement is None and len(atac_edges) == 1
+    )
+    if require_atac_gt:
+      if "true_velocity_tsne" not in adata.obsm:
+        return {"status": "error", "message": "ATAC reference guidance requires obsm['true_velocity_tsne']; use --no-gt-velocity-enhancement for geometry-only curves"}
+      gt = np.asarray(adata.obsm["true_velocity_tsne"])
+      if gt.shape != (adata.n_obs, 2):
+        return {"status": "error", "message": "ATAC true_velocity_tsne must be n_cells x 2"}
+      invalid_gt = ~np.isfinite(gt)
+      if np.any(invalid_gt) and not np.all(invalid_gt.any(axis=1) == invalid_gt.all(axis=1)):
+        return {"status": "error", "message": "ATAC true_velocity_tsne has partially non-finite rows"}
+      adata.obsm["ground_truth_velocity_tsne"] = gt
+      gt_restore_ok = True
+  elif resolved_modality != "spatial" and (
+    reference_dir or normalized_topology in {"lineage-tracing", "bursting-tree"}
+  ):
+    resolved_reference_dir = resolve_reference_dir(reference_dir)
+    try:
+      gt_restore_ok, message = add_ground_truth_velocity_dimred(
+        adata=adata, dataset_id=dataset, method_name=method,
+        velocity_key=velocity_key, raise_on_failure=False,
+        reference_dir=resolved_reference_dir, topology_type=normalized_topology,
+      )
+    except (KeyError, OSError, ValueError) as exc:
+      return {"status": "error", "message": str(exc)}
+    if not gt_restore_ok:
+      return {"status": "error", "message": message}
+
+  if gt_velocity_enhancement is True and not gt_restore_ok:
+    return {"status": "error", "message": "Requested ground-truth guidance is unavailable; supply a matching reference with true velocity"}
+
   if normalized_topology == "lineage-tracing" and not cluster_key and milestone_key == "milestone":
     resolved_milestone_key = "synthetic_celllabel"
   elif normalized_topology == "bursting-tree" and not cluster_key and milestone_key == "milestone":
@@ -1051,7 +1057,7 @@ def main() -> int:
   # Sim-only options
   parser.add_argument("--milestone-key", default="milestone", help="Simulation: milestone column in adata.obs (default: milestone).")
   parser.add_argument("--topology-type", help="Simulation: topology type (optional; inferred if omitted).")
-  parser.add_argument("--reference-dir", help="Simulation: directory containing *_reference_data.npz files.")
+  parser.add_argument("--reference-dir", help="Reference NPZ directory. Ordinary RNA simulations use their H5AD unless this option is set.")
   parser.add_argument("--plot-reference-curves", action="store_true", help="Simulation: save reference-curve QA plot.")
   parser.add_argument("--reference-curves-dir", help="Simulation: output directory for reference-curve QA plot (optional).")
 
@@ -6774,26 +6780,13 @@ def infer_topology_from_dataset(dataset: str) -> Optional[str]:
 def locate_npz_file(dataset: str, reference_dir: str) -> Optional[str]:
     """Locate the reference npz file path for a given dataset."""
     topology = infer_topology_from_dataset(dataset)
-    if topology is None:
-        return None
-
-    # Try the original dataset
-    npz_path = os.path.join(reference_dir, topology, f"{dataset}_reference_data.npz")
-    if os.path.exists(npz_path):
-        return npz_path
-
-    # Try underscore -> hyphen
-    alt_id = dataset.replace('_', '-')
-    alt_path = os.path.join(reference_dir, topology, f"{alt_id}_reference_data.npz")
-    if os.path.exists(alt_path):
-        return alt_path
-
-    # Try hyphen -> underscore
-    alt_id2 = dataset.replace('-', '_')
-    alt_path2 = os.path.join(reference_dir, topology, f"{alt_id2}_reference_data.npz")
-    if os.path.exists(alt_path2):
-        return alt_path2
-
+    root = Path(reference_dir)
+    directories = (root / topology, root) if topology else (root,)
+    for directory in directories:
+        for name in dict.fromkeys((dataset, dataset.replace('_', '-'), dataset.replace('-', '_'))):
+            candidate = directory / f"{name}_reference_data.npz"
+            if candidate.is_file():
+                return str(candidate)
     return None
 
 
@@ -6813,59 +6806,98 @@ def match_cell_indices(
     npz_cell_names_unique: Optional[np.ndarray] = None,
     allow_partial: bool = True,
     min_match_ratio: float = 0.95,
-    method_name: Optional[str] = None
+    method_name: Optional[str] = None,
+    *,
+    source_coordinates: Tuple[np.ndarray, ...] = (),
+    reference_coordinates: Optional[np.ndarray] = None,
 ) -> Tuple[Optional[np.ndarray], Optional[np.ndarray], str]:
-    """Match adata cell names to npz cell indices."""
-    adjust_numeric_index = False
+    """Return a one-to-one alignment in result row order."""
+    raw = np.asarray(adata_cell_names).astype(str)
+    base = np.asarray(npz_cell_names).astype(str)
+    canonical = base if npz_cell_names_unique is None else np.asarray(npz_cell_names_unique).astype(str)
+    if not len(raw) or not len(base) or len(canonical) != len(base):
+        return None, None, "Empty or inconsistent cell identifiers"
 
-    raw_adata_names = np.asarray(adata_cell_names).astype(str)
-    normalized_adata_names = np.array([
-        normalize_cell_name(str(n), adjust_numeric_index=adjust_numeric_index)
-        for n in raw_adata_names
-    ])
-    total_count = len(raw_adata_names)
-    candidates = [("cell_names", npz_cell_names)]
+    normalized = np.array([normalize_cell_name(name) for name in raw])
+    candidates = [("cell_names", base)]
     if npz_cell_names_unique is not None:
-        candidates.append(("cell_names_unique", npz_cell_names_unique))
+        candidates.insert(0, ("cell_names_unique", canonical))
+    best = np.full(len(raw), -1, dtype=int)
+    match_key = "cell names"
+    for source_name, source_names in candidates:
+        index = pd.Index(source_names)
+        unique_rows = np.flatnonzero(~index.duplicated(keep=False))
+        for names in (raw, normalized):
+            indices = index[unique_rows].get_indexer(names)
+            hits = indices >= 0
+            matched = np.full(len(raw), -1, dtype=int)
+            matched[hits] = unique_rows[indices[hits]]
+            matched[pd.Index(matched).duplicated(keep=False)] = -1
+            if np.count_nonzero(matched >= 0) > np.count_nonzero(best >= 0):
+                best, match_key = matched, source_name
 
-    best_adata_indices = []
-    best_npz_indices = []
-    for names in (raw_adata_names, normalized_adata_names):
-        for source_name, source_names in candidates:
-            source_to_idx = {str(name): idx for idx, name in enumerate(source_names)}
-            adata_indices = []
-            npz_indices = []
-            for adata_idx, name in enumerate(names):
-                if name in source_to_idx:
-                    adata_indices.append(adata_idx)
-                    npz_indices.append(source_to_idx[name])
-            if len(adata_indices) == total_count:
-                return np.arange(total_count), np.array(npz_indices), f"Exact match via {source_name}"
-            if len(adata_indices) > len(best_adata_indices):
-                best_adata_indices = adata_indices
-                best_npz_indices = npz_indices
+    repeated_reference = pd.Index(base).duplicated(keep=False)
+    if repeated_reference.any() or pd.Index(raw).has_duplicates:
+        named = best.copy()
+        # Unsuffixed names that occur in several replicates need other evidence.
+        named_rows = np.flatnonzero(named >= 0)
+        ref_rows = named[named_rows]
+        ambiguous = repeated_reference[ref_rows] & (base[ref_rows] == canonical[ref_rows])
+        best[named_rows[ambiguous]] = -1
+        coordinate_match = match_repeated_reference_cells(
+            raw, normalized, base, canonical, named, source_coordinates, reference_coordinates,
+        )
+        if coordinate_match is not None:
+            best, match_key = coordinate_match, "cell names and reference coordinates"
 
-    adata_indices = best_adata_indices
-    npz_indices = best_npz_indices
-    matched_count = len(adata_indices)
+    selected = np.flatnonzero(best >= 0)
+    if len(selected) == len(raw):
+        return selected, best[selected], f"Exact match via {match_key}"
+    if allow_partial and len(selected) / len(raw) >= min_match_ratio:
+        return selected, best[selected], f"Partial match via {match_key} ({len(selected)}/{len(raw)})"
+    return None, None, f"Could not verify a one-to-one match for {len(selected)}/{len(raw)} cells"
 
-    if matched_count > 0:
-        match_ratio = matched_count / total_count
 
-        if match_ratio >= min_match_ratio and allow_partial:
-            return (
-                np.array(adata_indices),
-                np.array(npz_indices),
-                f"Partial match ({matched_count}/{total_count}={match_ratio:.1%}); subsetting to matched cells"
-            )
-        else:
-            return (
-                None,
-                None,
-                f"Match ratio too low ({matched_count}/{total_count}={match_ratio:.1%}; requires >= {min_match_ratio:.0%})"
-            )
+def match_repeated_reference_cells(raw, normalized, base, canonical, named, source_coordinates, reference_coordinates):
+    """Resolve repeated names when a saved embedding identifies the reference cells."""
+    reference = np.asarray(reference_coordinates)
+    if reference.ndim != 2 or reference.shape[0] != len(base) or reference.shape[1] < 2:
+        return None
+    reference = reference[:, :2]
+    if not np.isfinite(reference).all():
+        return None
 
-    return None, None, "No matching cell names"
+    tree = None
+    best = None
+    for coordinates in source_coordinates:
+        xy = np.asarray(coordinates)
+        if xy.ndim != 2 or xy.shape[0] != len(raw) or xy.shape[1] < 2:
+            continue
+        xy = xy[:, :2]
+        if (named >= 0).all() and check_dimred_consistency(xy, reference[named]):
+            return named
+        if check_dimred_consistency(xy, reference):
+            return np.arange(len(raw))
+        finite_rows = np.flatnonzero(np.isfinite(xy).all(axis=1))
+        if not len(finite_rows):
+            continue
+        if tree is None:
+            tree = cKDTree(reference)
+        resolved = np.full(len(raw), -1, dtype=int)
+        for row, nearby in zip(finite_rows, tree.query_ball_point(xy[finite_rows], r=1e-6)):
+            if named[row] in nearby:
+                resolved[row] = named[row]
+                continue
+            compatible = [i for i in nearby if {raw[row], normalized[row]} & {base[i], canonical[i]}]
+            if len(compatible) == 1:
+                resolved[row] = compatible[0]
+        resolved[pd.Index(resolved).duplicated(keep=False)] = -1
+        if (resolved >= 0).all():
+            return resolved
+        count = np.count_nonzero(resolved >= 0)
+        if count and (best is None or count > np.count_nonzero(best >= 0)):
+            best = resolved
+    return best
 
 
 def add_lineage_tracing_reference_umap(
@@ -6894,8 +6926,6 @@ def add_lineage_tracing_reference_umap(
                 adata.obs[col] = adata.obs[col].astype(str)
         if isinstance(adata.obs.index.dtype, pd.CategoricalDtype):
             adata.obs.index = adata.obs.index.astype(str)
-        adata.obs_names_make_unique()
-
         adata_cell_names = np.asarray(adata.obs_names).astype(str)
         adata_indices, source_indices, match_msg = match_cell_indices(
             adata_cell_names=adata_cell_names,
@@ -6904,6 +6934,8 @@ def add_lineage_tracing_reference_umap(
             allow_partial=allow_partial_match,
             min_match_ratio=min_match_ratio,
             method_name=method_name,
+            source_coordinates=tuple(adata.obsm[k] for k in ("X_umap", "X_dimred") if k in adata.obsm),
+            reference_coordinates=source_basis,
         )
 
         if adata_indices is None:
@@ -6928,6 +6960,7 @@ def add_lineage_tracing_reference_umap(
 
         if len(adata_indices) < len(adata_cell_names):
             adata._inplace_subset_obs(adata_indices)
+        adata.obs_names_make_unique()
 
         source_basis_subset = source_basis[source_indices]
         previous = adata.obsm.get("X_umap")
@@ -7238,7 +7271,8 @@ def add_ground_truth_velocity_dimred(
     raise_on_failure: bool = True,
     allow_partial_match: bool = True,
     min_match_ratio: float = 0.95,
-    reference_dir: Optional[str] = None
+    reference_dir: Optional[str] = None,
+    topology_type: Optional[str] = None,
 ) -> Tuple[bool, str]:
     """
     Restore shared reference information from a *_reference_data.npz file.
@@ -7249,7 +7283,7 @@ def add_ground_truth_velocity_dimred(
     3) Other topologies: align gt_dimred and X_basis when available.
     """
     method_prefix = f"{method_name}_" if method_name else ""
-    topology = infer_topology_from_dataset(dataset_id)
+    topology = (topology_type or infer_topology_from_dataset(dataset_id) or "").casefold()
 
     if topology == "lineage-tracing":
         return add_lineage_tracing_reference_umap(
@@ -7260,10 +7294,10 @@ def add_ground_truth_velocity_dimred(
             raise_on_failure=raise_on_failure,
             allow_partial_match=allow_partial_match,
             min_match_ratio=min_match_ratio,
-            reference_dir=reference_dir,
+            reference_dir=reference_dir or resolve_reference_dir(None),
         )
 
-    if topology == "Bursting-tree":
+    if topology == "bursting-tree":
         return add_bursting_metadata(
             adata=adata,
             dataset_id=dataset_id,
@@ -7271,10 +7305,9 @@ def add_ground_truth_velocity_dimred(
             velocity_key=velocity_key,
             raise_on_failure=raise_on_failure,
             min_match_ratio=min_match_ratio,
-            reference_dir=reference_dir,
+            reference_dir=reference_dir or resolve_reference_dir(None),
         )
 
-    reference_dir = resolve_reference_dir(reference_dir)
     if not reference_dir:
         msg = f"{method_prefix}{dataset_id}: reference directory not provided"
         if raise_on_failure:
@@ -7291,11 +7324,15 @@ def add_ground_truth_velocity_dimred(
 
     # Read npz file
     try:
-        npz_data = np.load(npz_path, allow_pickle=True)
-        gt_dimred = npz_data['gt_dimred']
-        X_dimred_npz = npz_data['X_basis']
-        cell_names = npz_data['cell_names']
-        cell_names_unique = npz_data.get('cell_names_unique', None)
+        with np.load(npz_path, allow_pickle=True) as npz_data:
+            gt_dimred = npz_data['gt_dimred']
+            X_dimred_npz = npz_data['X_basis']
+            cell_names = npz_data['cell_names']
+            cell_names_unique = npz_data.get('cell_names_unique', None)
+        if X_dimred_npz.ndim != 2 or X_dimred_npz.shape[0] != len(cell_names) or X_dimred_npz.shape[1] < 2:
+            raise ValueError("X_basis must contain one coordinate row per reference cell")
+        if gt_dimred.shape != X_dimred_npz.shape:
+            raise ValueError("gt_dimred must have the same shape as X_basis")
     except Exception as e:
         msg = f"{method_prefix}{dataset_id}: Failed to read reference npz file - {str(e)}"
         if raise_on_failure:
@@ -7311,48 +7348,29 @@ def add_ground_truth_velocity_dimred(
     if isinstance(adata.obs.index.dtype, pd.CategoricalDtype):
         adata.obs.index = adata.obs.index.astype(str)
 
-    adata.obs_names_make_unique()
-
-    # Match cell indices
+    # Match raw names before inventing suffixes for cells from filtered replicates.
     adata_cell_names = np.array(adata.obs_names)
+    source_coordinates = tuple(adata.obsm[k] for k in ('X_dimred', 'X_cdr', 'X_umap', 'X_tsne') if k in adata.obsm)
     adata_indices, npz_indices, match_msg = match_cell_indices(
         adata_cell_names, cell_names, cell_names_unique,
         allow_partial=allow_partial_match,
         min_match_ratio=min_match_ratio,
-        method_name=method_name
+        method_name=method_name,
+        source_coordinates=source_coordinates,
+        reference_coordinates=X_dimred_npz,
     )
 
     # If name matching fails, try position-based matching (only when sizes are identical)
+    if adata_indices is None and any(check_dimred_consistency(xy, X_dimred_npz) for xy in source_coordinates):
+        adata_indices = np.arange(len(adata_cell_names))
+        npz_indices = np.arange(len(cell_names))
+        match_msg = "Position-based match (identical reference coordinates)"
     if adata_indices is None:
-        if len(adata_cell_names) == len(cell_names):
-            existing_dimred = adata.obsm.get('X_dimred')
-            if existing_dimred is None:
-                existing_dimred = adata.obsm.get('X_umap')
-
-            if existing_dimred is not None and check_dimred_consistency(existing_dimred, X_dimred_npz):
-                adata_indices = np.arange(len(adata_cell_names))
-                npz_indices = np.arange(len(cell_names))
-                match_msg = "Position-based match (different cell names but identical X_dimred)"
-            else:
-                error_logger = get_unified_logger()
-                error_logger.error(
-                    f"Cell match failed | {method_prefix}{dataset_id} | {match_msg} | "
-                    f"n_adata={len(adata_cell_names)}, n_npz={len(cell_names)}"
-                )
-                msg = f"{method_prefix}{dataset_id}: Cell matching failed - {match_msg}"
-                if raise_on_failure:
-                    raise ValueError(msg)
-                return False, msg
-        else:
-            error_logger = get_unified_logger()
-            error_logger.error(
-                f"Cell match failed | {method_prefix}{dataset_id} | {match_msg} | "
-                f"n_adata={len(adata_cell_names)}, n_npz={len(cell_names)}"
-            )
-            msg = f"{method_prefix}{dataset_id}: Cell matching failed - {match_msg}"
-            if raise_on_failure:
-                raise ValueError(msg)
-            return False, msg
+        msg = f"{method_prefix}{dataset_id}: Cell matching failed - {match_msg}"
+        get_unified_logger().error(msg)
+        if raise_on_failure:
+            raise ValueError(msg)
+        return False, msg
 
     # For partial matches, subset AnnData
     if len(adata_indices) < len(adata_cell_names):
@@ -7362,6 +7380,7 @@ def add_ground_truth_velocity_dimred(
             f"subsetting AnnData to matched cells (n_matched={len(adata_indices)}, n_total={len(adata_cell_names)})"
         )
         adata._inplace_subset_obs(adata_indices)
+    adata.obs_names_make_unique()
 
     # Subset npz arrays
     gt_dimred_subset = gt_dimred[npz_indices]

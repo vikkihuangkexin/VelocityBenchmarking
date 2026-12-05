@@ -1,62 +1,45 @@
-# TFvelo Script
+# TFvelo
 
-This script performs velocity analysis using TFvelo on single-cell RNA sequencing data.
+Fit [TFvelo](https://github.com/xiaoyeye/TFvelo) once per real or simulated scRNA-seq dataset.
 
-## Installation
+## Install
+
+Use the [upstream Python 3.8 environment](https://github.com/xiaoyeye/TFvelo#environment) and clone the source. The real-data workflow uses the upstream ENCODE and ChEA priors.
 
 ```bash
-pip install pandas==1.2.3 
-pip install anndata==0.8.0 
-pip install scanpy==1.8.2
-pip install numpy==1.21.6
-pip install scipy==1.10.1 
-pip install numba==0.57.0 
-pip install matplotlib==3.3.4
-pip install scvelo==0.2.4
-pip install typing_extensions
+git clone https://github.com/xiaoyeye/TFvelo.git ../TFvelo
+git -C ../TFvelo checkout ec6cdb940af94f02fe32c8fcdb98494cdb4beb96
+unzip ../TFvelo/ENCODE.zip -d ../TFvelo
 ```
 
-## Input Requirements
+## Input and run
 
-The input h5ad file must contain 'spliced' and 'unspliced' layers.
+Each H5AD requires count layers `spliced` and `unspliced`, the specified annotation column in `obs`, and existing finite 2D coordinates in `obsm`. Real-data gene symbols must match the TF databases after conversion to uppercase.
+
+```csv
+dataset_name,file_path,modality,cluster_key,dimred_key
+sample,data/sample.h5ad,real,cell_type,X_umap
+simulation,data/simulation.h5ad,sim,milestone,X_dimred
+```
+
+Paths may be absolute or relative to the CSV. A one-row CSV runs one dataset. From the repository root:
+
+```bash
+python Benchmarked_tools/TFvelo/run_tfvelo.py \
+  --metadata-file datasets.csv --output-dir results/tfvelo --tfvelo-root ../TFvelo
+```
 
 ## Output
 
-Running the script produces pp.h5ad and rc.h5ad files. To obtain the velocity layer in rc.h5ad, run the following code:
+`results/tfvelo/<dataset_name>/<dataset_name>_tfvelo.h5ad` contains `layers["velocity"]`, `obsm["velocity_<basis>"]`, and `obs["velocity_pseudotime"]`. The selected coordinates and input gene names are preserved. The basis is the coordinate key without its `X_` prefix. `var["velocity_genes"]` identifies fitted genes with finite velocities. Existing results are skipped unless `--overwrite` is set.
 
-```python
-import numpy as np
-import anndata as ad
+<details>
+<summary>Preprocessing, simulation TFs, and fitting options</summary>
 
-adata = ad.read_h5ad('rc.h5ad')
-n_cells = adata.shape[0]
-expanded_scaling_y = np.expand_dims(np.array(adata.var['fit_scaling_y']), 0).repeat(n_cells, axis=0)
-adata.layers['velocity'] = adata.layers['velo_hat'] / expanded_scaling_y
-```
+Real data applies a minimum detection threshold of one fiftieth of the input cell count (rounded down), `min_shared_counts=20`, and a target of 2,000 highly variable genes. Simulated data uses zero count and detection thresholds and retains candidate TFs alongside the highly variable genes.
 
-## Parameters
+The simulation workflow uses TFvelo's all-candidate prior. Dyngen gene symbols ending in `_TF<number>` supply candidate TFs. `--sim-tf-list` optionally supplies one alternative TF symbol per line.
 
-- `--dataset_name`: Dataset name (e.g., pancreas, gastrulation_erythroid, 10x_mouse_brain). Default: pancreas
-- `--n_jobs`: Number of CPUs to use. Default: 28
-- `--var_names`: Variable names (all or highly_variable_genes). Default: all
-- `--init_weight_method`: Initialization method for weights. Default: correlation
-- `--WX_method`: Weight method. Default: lsq_linear
-- `--n_neighbors`: Number of neighbors. Default: 30
-- `--WX_thres`: Weight threshold. Default: 20
-- `--n_top_genes`: Number of top genes. Default: 2000
-- `--TF_databases`: TF databases. Default: ENCODE ChEA
-- `--max_n_TF`: Max number of TFs. Default: 99
-- `--max_iter`: Max iterations. Default: 20
-- `--n_time_points`: Number of time points. Default: 1000
-- `--save_name`: Save name suffix. Default: _demo
-- `--use_raw`: Use raw data. Default: 0
-- `--basis`: Basis for plotting. Default: umap
-- `--simulate`: Whether the data is simulation data. If true, adjusts preprocessing and sets clusters to 'milestone', and sets X_umap from X_dimred if available.
+`--n-jobs` sets CPU workers (default 1). `--max-iter` and `--n-time-points` default to 20 and 1,000.
 
-## Usage
-
-```bash
-python TFvelo.py --dataset_name pancreas --simulate
-```
-
-For more details, see https://github.com/xiaoyeye/TFvelo
+</details>

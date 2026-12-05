@@ -1,45 +1,34 @@
-# NeuroVelo
+# NeuroVelo Script
 
-Fit [NeuroVelo](https://github.com/idriskb/NeuroVelo) once per real or simulated scRNA-seq dataset.
-
-## Install
-
-In a Python 3.9 environment:
+## Installation
 
 ```bash
-python -m pip install neurovelo==1.2.0
+pip install neurovelo
 ```
 
-A local upstream checkout can also be imported through `PYTHONPATH` in an environment with its dependencies installed.
+## Input Requirements
 
-## Input and run
-
-Each H5AD requires count layers `spliced` and `unspliced`, the specified annotation column in `obs`, and existing finite 2D coordinates in `obsm`. The selected coordinates are preserved for velocity projection.
-
-```csv
-dataset_name,file_path,modality,cluster_key,dimred_key
-sample,data/sample.h5ad,real,cell_type,X_umap
-simulation,data/simulation.h5ad,sim,milestone,X_dimred
-```
-
-Paths may be absolute or relative to the CSV. A one-row CSV runs one dataset. From the repository root:
-
-```bash
-python Benchmarked_tools/NeuroVelo/run_neurovelo.py \
-  --metadata-file datasets.csv --output-dir results/neurovelo
-```
-
-**GPU training requires `--use-gpu` and CUDA-enabled PyTorch.** The upstream `Trainer` signature defaults to `use_gpu=False`. The flag explicitly passes `use_gpu=True`; velocity decoding and projection use CPU.
+The input h5ad file must contain 'spliced' and 'unspliced' layers.
 
 ## Output
 
-`results/neurovelo/<dataset_name>/<dataset_name>_neurovelo.h5ad` contains `layers["spliced_velocity"]`, `obsm["spliced_velocity_<basis>"]`, and scVelo pseudotime in `obs["spliced_velocity_pseudotime"]`. The basis is the coordinate key without its `X_` prefix. Existing results are skipped unless `--overwrite` is set.
+The velocity results are stored in the 'spliced_velocity' layer of the output h5ad file.
 
-<details>
-<summary>Preprocessing and training options</summary>
+## Parameters
 
-Real data uses `min_shared_counts=20` and a target of 2,000 highly variable genes. Simulated data uses zero count and detection thresholds and retains at most 2,000 highly variable genes, breaking cutoff ties by input gene order. Both modes normalize and log-transform the count layers.
+- `--data_dir`: Input h5ad data file path. Default: ./test.h5ad
+- `--save_dir`: Result saving directory. Default: ./test
+- `--n_ode_hidden`: Number of hidden units in ODE network. Default: 100
+- `--n_vae_hidden`: Number of hidden units in VAE network. Default: 100
+- `--n_latent`: Number of latent dimensions. Default: 50
+- `--batch_size`: Batch size for training. Default: 100
+- `--nepoch`: Number of training epochs. Default: 100
+- `--simulate`: Whether the data is simulation data. If true, adjusts preprocessing parameters and sets X_umap from X_dimred if available.
 
-Defaults are 100 epochs, batch size 100, ODE and VAE hidden sizes 100, latent size 50, and seed 0. The options are `--epochs`, `--batch-size`, `--n-ode-hidden`, `--n-vae-hidden`, `--n-latent`, and `--seed`. `--n-jobs` controls velocity-graph workers (default 1).
+## Usage
 
-</details>
+```bash
+python neurovelo.py --data_dir data.h5ad --save_dir results --n_ode_hidden 150 --n_vae_hidden 150 --n_latent 40 --batch_size 50 --nepoch 200 --simulate
+```
+
+For more details, see https://github.com/idriskb/NeuroVelo

@@ -6,15 +6,33 @@ Place it at `VelocityBenchmarking/Simulation_generate/scMultisim_Multiome/`.
 Only code and task manifests are distributed. Task manifests describe planned
 runs, not a claim that every listed dataset has been generated successfully.
 
+## Where cisTopic and chromVAR are run
+
+**Actual chromVAR deviation Z-scores are computed inside
+[`01_simulate.R`](01_simulate.R), in the section
+`03 chromVAR (synthetic annotation mode)`.** Despite its filename, this
+script performs both simulation and chromVAR preprocessing when enabled.
+It calls `chromVAR::getBackgroundPeaks()` and
+`chromVAR::computeDeviations()`; there is no separate chromVAR script to run.
+
+**cisTopic modeling is performed in
+[`03_run_cistopic.py`](03_run_cistopic.py)** using pycisTopic collapsed
+Gibbs sampling. The driver [`run.py`](run.py) runs both stages.
+
+[`05_add_tf_activity.py`](05_add_tf_activity.py) is a separate, optional
+TF-activity approximation. It does not calculate chromVAR deviations.
+See [chromVAR preprocessing and optional TF-activity proxy](#chromvar-preprocessing-and-optional-tf-activity-proxy)
+for execution settings, outputs, and the distinction between these modes.
+
 ## Files
 
 | File | Purpose |
 |---|---|
-| `01_simulate.R` | Simulate paired counts and ground truth; write matrices and optional chromVAR deviations |
+| [`01_simulate.R`](01_simulate.R) | Simulate paired counts, filter regions, and run actual chromVAR background matching and deviation Z-score calculation when enabled |
 | `02_compute_diff_peaks.py` | Select differential peaks from observed counts; retain separate latent accessibility comparisons |
-| `03_run_cistopic.py` | Fit the original pycisTopic CGS model and retain both topic factors |
+| [`03_run_cistopic.py`](03_run_cistopic.py) | Run cisTopic preprocessing with pycisTopic collapsed Gibbs sampling; check inputs and retain both topic factors |
 | `04_build_pair.py` | Build paired H5AD files, gene-level chromatin, TF-IDF/smoothing, and reference figures |
-| `05_add_tf_activity.py` | Optional, explicitly labeled synthetic TF-activity proxy for missing annotations |
+| [`05_add_tf_activity.py`](05_add_tf_activity.py) | Optional synthetic TF-activity proxy for missing values; does not run chromVAR background correction |
 | `run.py` | Run selected datasets, check dependencies, record settings, resume matching runs, and validate outputs |
 | `downsample.py` | Generate the ten paired cell-retention tasks |
 | `validate_pair.py` | Check required fields, cell order, topic reconstruction, and peak-to-gene aggregation |
@@ -144,18 +162,62 @@ settings requires a new output root. Old server outputs without `run_config.json
 are not adopted automatically. RDS caches are reused only when their request
 signature matches, including topology, sparsity, CIF count, and simulator version.
 
-## TF activity and chromVAR
+## chromVAR preprocessing and optional TF-activity proxy
 
-The R stage can compute actual chromVAR deviations using the simulated
-region-to-TF annotations and a deterministic pseudo-GC background. These are
-synthetic annotations, not motif matches from a real reference genome. If the
-R packages are absent or the computation fails, availability and the reason
-are retained explicitly; no zero-filled replacement is created.
+### Actual chromVAR calculation: `01_simulate.R`
 
-The source archive also supplied a faster TF-activity approximation. It sums
-counts over the region-to-TF graph, normalizes each cell to 10,000 counts,
-applies log1p, and standardizes each TF across cells with sample SD (`ddof=1`).
-It does not perform chromVAR background correction. Enable it explicitly:
+**The chromVAR preprocessing code is embedded in
+[`01_simulate.R`](01_simulate.R), under
+`03 chromVAR (synthetic annotation mode)`.**
+
+Before either chromVAR or cisTopic is run, this R script removes ATAC
+regions with zero observed counts across all cells or no region-to-gene
+association, and subsets the associated annotation matrices. Paired cells
+and RNA genes are retained.
+
+The chromVAR section then:
+
+1. Uses the simulated ATAC region-count matrix and simulator-provided
+   `region_to_tf` annotations. TF annotations must cover at least three
+   regions and leave at least three regions unannotated.
+2. Supplies a deterministic region-level auxiliary covariate through
+   chromVAR's `bias` input. Values are generated from region indices,
+   lie between 0.35 and 0.65, and remain fixed across cells. This is a
+   synthetic covariate for background selection, not sequence-derived GC
+   content or a reference-genome motif scan.
+3. Calls `chromVAR::getBackgroundPeaks(se, niterations = 50)` to select
+   backgrounds using overall accessibility and the auxiliary covariate.
+4. Calls `chromVAR::computeDeviations()`, extracts the `z` assay,
+   and removes TF features containing non-finite scores.
+
+Running `01_simulate.R` attempts this calculation when `RUN_CHROMVAR=1`
+(the script-level default). Successful calculation also requires the R
+packages and usable annotations. When using `run.py`, standard tasks
+enable this step by default; sparse tasks and the queue preset disable
+it by default. To enable it explicitly and require actual chromVAR
+deviations in the validated output, use a new output root, for example:
+
+```bash
+RUN_CHROMVAR=1 python run.py --outdir output_with_deviations --ids 25-28 --require-chromvar
+```
+
+Successful results are written to
+`intermediate/chromvar_cells_motifs.f32` and
+`intermediate/chromvar_motif_names.tsv`; `04_build_pair.py` assembles
+them into the ATAC H5AD. The R stage records success, failure, or skipping
+in `intermediate/chromvar_status.tsv.gz`. If packages are missing or
+calculation fails, the reason is recorded and no zero-filled replacement
+is created. Check this status file or the final H5AD metadata to establish
+which mode an existing dataset actually used.
+
+### Optional TF-activity proxy: `05_add_tf_activity.py`
+
+The separate [`05_add_tf_activity.py`](05_add_tf_activity.py) script
+fills missing TF activity only when explicitly requested. It sums counts
+over the region-to-TF graph, normalizes each cell to 10,000 counts,
+applies log1p, and standardizes each TF across cells with sample SD
+(`ddof=1`). **It does not perform chromVAR background matching or
+calculate chromVAR deviation Z-scores.** Enable it explicitly:
 
 ```bash
 python run.py --outdir output_with_proxy --ids 25-28 --tf-activity-proxy
@@ -163,8 +225,10 @@ python run.py --outdir output_with_proxy --ids 25-28 --tf-activity-proxy
 
 For compatibility with the source workflow, both modes use
 `atac.obsm['chromVAR']`. The mode and proxy status are stored in
-`atac.uns['chromVAR_status']` and the validation report. Existing values are
-never replaced. `--require-chromvar` rejects missing values and proxy-only
+`atac.uns['chromVAR_status']` and the validation report; the proxy is
+explicitly marked `is_chromvar_deviation=False`. The matrix key alone
+does not identify the calculation used. Existing values are never
+replaced. `--require-chromvar` rejects missing values and proxy-only
 activity. A standalone backfill is also available:
 
 ```bash

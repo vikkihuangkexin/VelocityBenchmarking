@@ -270,14 +270,14 @@ def plot_result(output, row, directory):
     key = row["annotation_key"]
     if key not in output.obs:
         raise KeyError(f"Missing obs[{key!r}] for plotting")
-    velocity = output.obsm["phylovelo_velocity_backward_umap"]
+    velocity = output.obsm["phylovelo_velocity_umap"]
     plots = (
         ("embedding", lambda: scv.pl.scatter(output, basis="umap", color=key, show=False)),
         ("stream", lambda: scv.pl.velocity_embedding_stream(
-            output, basis="umap", vkey="phylovelo_velocity_backward", V=velocity,
+            output, basis="umap", vkey="phylovelo_velocity", V=velocity,
             color=key, show=False)),
         ("grid", lambda: scv.pl.velocity_embedding_grid(
-            output, basis="umap", vkey="phylovelo_velocity_backward", V=velocity,
+            output, basis="umap", vkey="phylovelo_velocity", V=velocity,
             color=key, show=False)),
         ("pseudotime", lambda: scv.pl.scatter(
             output, basis="umap", color="phylovelo_pseudotime_normalized", show=False)),

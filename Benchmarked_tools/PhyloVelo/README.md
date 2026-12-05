@@ -8,7 +8,7 @@ environment first, then install the pinned fork source without changing those
 dependencies:
 
 ```bash
-python -m pip install --no-deps 'git+https://github.com/sd68515/PhyloVelo_forward_benchmark.git@25af54361fba17e2fc1a5f093ce798e3941e351c'
+python -m pip install --no-deps 'git+https://github.com/sd68515/PhyloVelo_forward_benchmark.git@0741ff3fd890c79239a0d774ff8615063a69e0e4'
 ```
 
 ## Inputs and single run
@@ -98,22 +98,19 @@ run with 10 pseudotime neighbors should set that CSV column to 10.
 ## Outputs
 
 Each row writes `<output-dir>/<dataset_id>.h5ad`. The output contains
-`var['phylovelo_gene_velocity']`, forward
-`obsm['phylovelo_velocity_umap']`, backward
+`var['phylovelo_gene_velocity']`, the forward projection in
+`obsm['phylovelo_velocity_umap']`, the backward projection in
 `obsm['phylovelo_velocity_backward_umap']`,
 `obs['phylovelo_pseudotime']`, and the forward
 `uns['phylovelo_velocity_graph']`. The graph uses cosine alignment of the
 forward two-dimensional velocity with neighboring embedding displacements.
-The `--plot-dir` option saves embedding, stream, grid, and pseudotime PNGs
-using the backward projection. `--overwrite` permits replacing existing H5AD
-outputs.
+The `--plot-dir` option saves embedding, stream, grid, and pseudotime PNGs.
+Stream and grid plots use forward velocities. Pseudotime is computed from the
+backward projection. `--overwrite` permits replacing existing H5AD outputs.
 
 ## Projection and clock interpretation
 
 PhyloVelo infers a single slope per gene. The official projection points
 backward toward ancestral cells. The fork's `direction='forward'` recomputes
-neighbor weights and the projection from the fitted slopes; it does not merely
-negate a backward vector. The script copies both projections after one slope
-fit: forward for benchmark direction metrics and backward for basic figures.
-The fork leaves the original pseudotime calculation unchanged. These 2D
-outputs are benchmark adaptations, not cell-by-gene velocities.
+neighbor weights and the two-dimensional projection from the fitted slopes.
+The fork retains the original pseudotime calculation.

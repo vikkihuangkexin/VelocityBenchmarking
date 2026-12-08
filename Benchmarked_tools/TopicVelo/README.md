@@ -9,6 +9,22 @@ python -m pip install 'topicvelo==0.0.2' 'scvelo==0.3.3'
 Rscript -e 'install.packages("fastTopics", repos = "https://cloud.r-project.org")'
 ```
 
+## Prevent integer overflow in TopicVelo 0.0.2
+
+Before running, edit `topicvelo/transcription_simulation.py` in the installed
+environment's `site-packages` directory. In `GeometricBurstTranscription`
+(around lines 88–89), change the dtype of both trajectory arrays, `U` and
+`S`, from `np.int16` to `np.int64`:
+
+```python
+U = np.zeros(num_reactions + 1, dtype=np.int64)
+S = np.zeros(num_reactions + 1, dtype=np.int64)
+```
+
+Simulated counts above 32,767 can wrap around with `int16`. The wrapped
+values can become invalid indices in the joint-distribution histogram and
+cause a segmentation fault during burst fitting.
+
 ## Run
 
 Each H5AD needs raw integer `spliced` and `unspliced` counts, an annotation
@@ -31,13 +47,17 @@ different R installation. Use `--overwrite` to replace an existing result.
 
 ## Output
 
-Each dataset writes `results/<dataset_name>/adata.h5ad`. Use
-`obsp['topicVelo_T']` for integrated cell transitions,
-`obsm['velocity_<basis>']` for the projection of those transitions, and
-`obs['pseudotime']` for diffusion pseudotime on the symmetrized transition
-graph. Pseudotime is computed separately in each connected component.
-Topic-specific kinetic estimates are in `varm`. TopicVelo's integrated
-result has no cell-by-gene velocity layer.
+Each dataset writes `results/<dataset_name>/adata.h5ad`. TopicVelo
+estimates gene velocities separately for each topic, using that topic's
+cells, genes, and kinetic parameters. It combines the resulting cell
+transition probabilities, so the integrated result has no single
+cell-by-gene velocity matrix.
+
+The script projects TopicVelo's integrated transitions onto the supplied
+embedding. The resulting vectors, saved as `obsm['velocity_umap']` when
+using UMAP, can be used to visualize and analyze the inferred directions in
+that embedding. The H5AD also contains the integrated transitions, topic-specific
+kinetic estimates, and diffusion pseudotime.
 
 <details>
 <summary>Preprocessing and topic fitting</summary>

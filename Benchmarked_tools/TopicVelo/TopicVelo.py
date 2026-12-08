@@ -255,15 +255,35 @@ def project_and_order(adata, transitions, seed, dimred):
     import scvelo as scv
     from anndata import AnnData
     from scipy.sparse.csgraph import connected_components
+    from scvelo.tools.velocity_embedding import quiver_autoscale
 
     # scVelo reads the velocity layer even with T supplied. The scratch
     # object only supplies that API requirement; the projection uses T and the input coordinates.
     projection = AnnData(X=np.zeros((adata.n_obs, 1), dtype=np.float32))
     projection.layers["velocity"] = projection.X
     basis = dimred[2:] if dimred.startswith("X_") else dimred
-    projection.obsm[f"X_{basis}"] = adata.obsm[dimred]
-    scv.tl.velocity_embedding(projection, basis=basis, T=transitions.copy(), all_comps=True)
-    adata.obsm[f"velocity_{basis}"] = projection.obsm[f"velocity_{basis}"]
+    coordinates = adata.obsm[dimred]
+    projection.obsm[f"X_{basis}"] = coordinates
+    # scVelo ignores self-transitions and takes a mean over the remaining edges.
+    projected_transitions = transitions.copy()
+    projected_transitions.setdiag(0)
+    projected_transitions.eliminate_zeros()
+    no_neighbors = projected_transitions.getnnz(axis=1) == 0
+    scv.tl.velocity_embedding(projection, basis=basis, T=projected_transitions, autoscale=False)
+    velocity_key = f"velocity_{basis}"
+    vectors = projection.obsm[velocity_key]
+    vectors[no_neighbors] = 0
+    if not np.isfinite(vectors).all():
+        raise ValueError(f"TopicVelo produced nonfinite {basis!r} velocity vectors")
+    # scVelo's quiver scale is zero for a field with no directional signal.
+    if vectors.any():
+        scale = 3 * quiver_autoscale(coordinates, vectors)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError(f"Invalid quiver scale for TopicVelo's {basis!r} velocity projection")
+        vectors /= scale
+    if not np.isfinite(vectors).all():
+        raise ValueError(f"TopicVelo produced nonfinite {basis!r} velocity vectors after scaling")
+    adata.obsm[velocity_key] = vectors
     if dimred != f"X_{basis}":
         adata.obsm[f"X_{basis}"] = adata.obsm[dimred].copy()
 
@@ -310,6 +330,9 @@ def fit(adata, mode, cluster, dimred, args):
     min_shared_cells = args.min_shared_cells if mode == "real" else 0
     n_top_genes = args.n_top_genes if mode == "real" else 0
     adata, spliced, unspliced = prepare_input(adata, min_shared_cells, n_top_genes, args.seed)
+    # Remove the scVelo velocity and graph left by the legacy TopicVelo workflow.
+    adata.layers.pop("velocity", None)
+    adata.uns.pop("velocity_graph", None)
     weights, loadings, lfc, lfsr = fit_fasttopics(spliced, unspliced, args)
     adata.obsm["topicVelo_topic_weights"] = weights
     for name, matrix in (("loadings", loadings), ("lfc", lfc), ("lfsr", lfsr)):

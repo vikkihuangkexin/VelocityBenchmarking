@@ -216,7 +216,7 @@ def fit(adata, dataset, projection_key, args):
                 reports_processed_path=work / 'reports',
                 n_top_genes=2000,
                 min_shared_counts=0 if simulated else 30, count_threshold=0, use_obs_subset=False,
-                use_vars_subset=True, n_vars_subset=200, process_cytotrace=False,
+                use_vars_subset=simulated, process_cytotrace=False,
                 vector_field_basis=basis, cell_state=dataset.cluster_key, random_seed=args.seed,
             )
         plt.close('all')

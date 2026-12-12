@@ -16,6 +16,8 @@ data files and pipelines that feed them:
 - `h5ad_to_loom.py` / `run_pyscenic_grn_regvelo.py` — the real-data
   preprocessing steps (loom conversion and GRN parquet generation).
 - `pipeline.sh` / `pipeline_sim.sh` — end-to-end real / simulated pipelines.
+- `GRN/` — the pre-computed pySCENIC priors for the real datasets, one
+  `<dataset_number>.parquet` per dataset (see `GRN/README.md`).
 
 > **pySCENIC is required only for real data.** The simulated-data workflow
 > (`RegVelo_sim.py` / `pipeline_sim.sh`) never calls pySCENIC. The Docker image in
@@ -64,6 +66,7 @@ defaults to `${CONDA_ENV}`).
 | `GRN_params_100.csv` | scmultisim prior GRN for small networks (~100 regulators). |
 | `GRN_params_1139.csv` | scmultisim prior GRN for large networks (~1100 regulators). |
 | `dyngen_bifurcating_cell10000_gene500_feature_network.csv` | Reference dyngen GRN edge list (not read by default; see below). |
+| `GRN/<dataset_number>.parquet` | Pre-computed real-data pySCENIC GRN priors, named by dataset ID (see `GRN/README.md`). |
 
 All scripts resolve the bundled GRN csv files relative to their own directory, so
 the pipeline can be launched from any working directory.
@@ -82,6 +85,15 @@ Both scripts read an `.h5ad` file that contains:
   `regulon_mat_processed_all_regulons.parquet`; or
 - `--pyscenic-loom`: the pySCENIC AUCell output loom (`pyscenic_output.loom`),
   from which the parquet is generated automatically.
+
+The bundled `GRN/` folder already contains these matrices for most real
+benchmark datasets. Each file is named by the numeric dataset ID, i.e.
+`GRN/<dataset_number>.parquet` corresponds to the real dataset
+`<dataset_number>_<dataset_name>` at its usual location (for example
+`GRN/4.parquet` <-> `4_Mm_VisualCortex`). The authoritative ID -> dataset mapping
+is `Source_data/measurements_raw/scRNA/real_dataset_ids.csv`; the same IDs are
+used by the other GRN-based methods, e.g. `Benchmarked_tools/TSvelo/GRN/<ID>_grn.csv`.
+See `GRN/README.md` for the full list.
 
 `RegVelo_sim.py` needs the simulated GRN:
 
@@ -238,7 +250,15 @@ pyscenic aucell output/id_x/adata.loom output/id_x/reg.csv \
 ### Real Data — Step 2: run RegVelo
 
 ```bash
-# from a pre-computed GRN parquet
+# reuse the bundled prior for this dataset (GRN/<dataset_number>.parquet)
+python RegVelo.py \
+    --input 4_Mm_VisualCortex.h5ad \
+    --output-dir ./output \
+    --dataset-name 4 \
+    --cluster-key vis_annotation \
+    --grn-parquet GRN/4.parquet
+
+# from a parquet produced by the pySCENIC pipeline
 python RegVelo.py \
     --input data.h5ad \
     --output-dir ./output \
@@ -335,7 +355,13 @@ optional `cluster_key` column (and, for real data, `grn_parquet` /
   reference data for this branch (it is not read by the default Spearman path).
 - **pySCENIC is only needed for real data.** The pySCENIC resources (TF lists,
   ranking databases and motif tables) are not bundled and must be supplied through
-  `AUX_DIR`; `pipeline_sim.sh` does not use them.
+  `AUX_DIR`; `pipeline_sim.sh` does not use them. If the prior already exists in
+  `GRN/`, pySCENIC does not have to be run at all: pass
+  `--grn-parquet GRN/<dataset_number>.parquet` and RegVelo trains directly.
+- The `GRN/` priors are keyed by the numeric real-dataset ID from
+  `Source_data/measurements_raw/scRNA/real_dataset_ids.csv`; a missing
+  `<ID>.parquet` means that dataset has no pySCENIC prior yet, and the pySCENIC
+  steps of `pipeline.sh` can generate one.
 - The Docker image is built to train the simulated-data workflow. Its pySCENIC
   installation is written but commented out in `Dockerfile/RegVelo/Dockerfile` and
   has not been validated; uncomment it if you need `pipeline.sh` inside the

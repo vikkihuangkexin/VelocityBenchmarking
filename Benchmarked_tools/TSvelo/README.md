@@ -10,6 +10,9 @@ genuinely different from the real-data branch:
   TF databases.
 - `TSvelo_sim.py` — simulated data. The a-priori regulatory network that
   generated the data is injected directly, so no TF-database lookup is used.
+- `GRN/` — the real-data TF-network prior exported per sample as a long-format
+  edge table (`GRN/<ID>_grn.csv`), plus `verify_tsvelo_grn.py`, which checks the
+  export against the fitted `varm["W"]`. See `GRN/README.md`.
 
 ## Installation
 
@@ -75,6 +78,38 @@ The final `<stem>.h5ad` contains:
 - `.var["beta"]`, `.var["gamma"]`, `.var["W_bias"]`, `.var["selected_genes"]`
 - `.varm["W"]` — the (trained) regulatory weight matrix
 - `.uns["U_t"]`, `.uns["S_t"]`, `.uns["loss_mask"]`, `.uns["tsvelo_run"]`
+
+## GRN Prior Files (`GRN/`)
+
+On real data the TF prior is not read from a file: preprocessing calls
+`get_TFs()` on the ENCODE / ChEA databases and stores the result inside the h5ad
+(`varm["TFs"]`, `varm["TFs_id"]`, `varm["TFs_correlation"]`, `varm["TFs_times"]`,
+`var["n_TFs"]`, `uns["all_TFs"]`). `GRN/` is that same prior flattened to edges,
+so it can be inspected and reused:
+
+```text
+GRN/
+├── <ID>_grn.csv                  one sample per file (ID = real dataset number)
+├── tsvelo_grn_edges_all.csv.gz   all samples merged (+ `sample` column)
+└── README.md                     full column list and notes
+```
+
+- Naming: `GRN/<ID>_grn.csv` belongs to real dataset `<ID>_<dataset_name>`
+  (`Source_data/measurements_raw/scRNA/real_dataset_ids.csv`), the same IDs used
+  by `GRN/<ID>.parquet` in the RegVelo folder.
+- Columns: `sample`, `target` / `target_idx`, `tf` / `tf_idx` (direction
+  `target <- tf`), `correlation` (Spearman from `get_TFs`), `n_databases`
+  (`TFs_times`) and `w_ini` (`corr / 3` if positive, else `corr / 6`).
+- `correlation == 0` edges have `w_ini == 0` and are masked during training;
+  filter them out when a binary topology is needed.
+- `varm["W"]` in the output h5ad is the *fitted* weight matrix, not the prior;
+  `verify_tsvelo_grn.py` rebuilds the mask from these CSVs and asserts that no
+  fitted weight lies outside it.
+
+```bash
+# re-check the export against the fitted results (defaults: <script dir>/GRN and ./output)
+GRN_DIR=GRN RES_DIR=./output python verify_tsvelo_grn.py --save check.csv
+```
 
 ## Parameters
 

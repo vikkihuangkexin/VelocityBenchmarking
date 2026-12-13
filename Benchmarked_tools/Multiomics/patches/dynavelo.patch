@@ -1,0 +1,100 @@
+--- a/dynavelo/models.py
++++ b/dynavelo/models.py
+@@ -9,9 +9,9 @@
+ import scipy
+ from collections import Counter
+ from functorch import vmap, jacrev, jacfwd
+-from utils import EarlyStopping, LRScheduler
++from .utils import EarlyStopping, LRScheduler
+ import os
+-from utils import Logger
++from .utils import Logger
+ 
+ adjoint = True
+ if adjoint:
+@@ -907,19 +907,12 @@
+         n_genes = adata_rna.shape[1]
+         n_tfs = adata_atac.shape[1]
+ 
+-        z0_mean = np.zeros([n_cells, z_dim])
+-        z = np.zeros([n_samples, n_cells, z_dim])
+-        vz = np.zeros([n_samples, n_cells, z_dim])
+-
+-        x_obs = np.zeros([n_cells, n_genes])
+-        vx_obs = np.zeros([n_cells, n_genes])
+-        x_pred = np.zeros([n_samples, n_cells, n_genes])
+-        vx_pred = np.zeros([n_samples, n_cells, n_genes])
+-
+-        y_obs = np.zeros([n_cells, n_tfs])
+-        y_pred = np.zeros([n_samples, n_cells, n_tfs])
+-        vy_pred = np.zeros([n_samples, n_cells, n_tfs])
+-
++        z0_mean = np.zeros((n_cells, z_dim))
++        # Accumulate population moments online to avoid storing a full
++        # samples × cells × genes array for each posterior prediction.
++        shapes = [(n_cells, width) for width in (z_dim, z_dim, n_genes, n_tfs, n_genes, n_tfs)]
++        means = [np.zeros(shape) for shape in shapes]
++        sum_squared_differences = [np.zeros(shape) for shape in shapes]
+         latent_time_mean = np.zeros(n_cells)
+         latent_time_std = np.zeros(n_cells)
+ 
+@@ -928,40 +921,26 @@
+             for n in range(n_samples):
+                 print('n: ', n)
+                 for idx_batch, (x, y, vx, v_mask, w) in enumerate(dataloader):
+-                    x, y, vx = x.to(device), y.to(device), vx.to(device)
+-                    #z0_mean_, z_, vz_, x_pred_, y_pred_, vx_pred_, vy_pred_, latent_time_, latent_time_std_ = self(x, y)
+-                    x_pred_, y_pred_, vx_pred_, vy_pred_, z0_mean_, z_, vz_, latent_time_, latent_time_std_ = self(x, y)
+-
++                    x, y = x.to(device), y.to(device)
++                    x_pred, y_pred, vx_pred, vy_pred, z0, z, vz, time, time_std = self(x, y)
++                    cells = slice(idx_batch * batch_size, idx_batch * batch_size + len(x))
+                     if n == 0:
+-                        x_obs[idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = x.detach().cpu().numpy()
+-                        vx_obs[idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = vx.detach().cpu().numpy()
+-                        y_obs[idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = y.detach().cpu().numpy()
+-                        z0_mean[idx_batch*batch_size:idx_batch*batch_size+batch_size] = z0_mean_.detach().cpu().numpy()
+-                        latent_time_mean[idx_batch*batch_size:idx_batch*batch_size+batch_size] = latent_time_.detach().cpu().numpy()
+-                        latent_time_std[idx_batch*batch_size:idx_batch*batch_size+batch_size] = latent_time_std_.detach().cpu().numpy()
+-
+-                    z[n, idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = z_.detach().cpu().numpy()
+-                    vz[n, idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = vz_.detach().cpu().numpy()
+-                    vx_pred[n, idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = vx_pred_.detach().cpu().numpy()
+-                    vy_pred[n, idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = vy_pred_.detach().cpu().numpy()
+-                    x_pred[n, idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = x_pred_.detach().cpu().numpy()
+-                    y_pred[n, idx_batch*batch_size:idx_batch*batch_size+batch_size, :] = y_pred_.detach().cpu().numpy()
+-
+-        # std
+-        z_std = np.std(z, axis=0)
+-        vz_std = np.std(vz, axis=0)
+-        vx_pred_std = np.std(vx_pred, axis=0)
+-        vy_pred_std = np.std(vy_pred, axis=0)
+-        x_pred_std = np.std(x_pred, axis=0)
+-        y_pred_std = np.std(y_pred, axis=0)
+-
+-        # mean
+-        z_mean = np.mean(z, axis=0)
+-        vz_mean = np.mean(vz, axis=0)
+-        vx_pred_mean = np.mean(vx_pred, axis=0)
+-        vy_pred_mean = np.mean(vy_pred, axis=0)
+-        x_pred_mean = np.mean(x_pred, axis=0)
+-        y_pred_mean = np.mean(y_pred, axis=0)
++                        z0_mean[cells] = z0.detach().cpu().numpy()
++                        latent_time_mean[cells] = time.detach().cpu().numpy()
++                        latent_time_std[cells] = time_std.detach().cpu().numpy()
++                    for mean, squared, sample in zip(
++                        means, sum_squared_differences, (z, vz, vx_pred, vy_pred, x_pred, y_pred)
++                    ):
++                        sample = sample.detach().cpu().numpy()
++                        difference = sample - mean[cells]
++                        mean[cells] += difference / (n + 1)
++                        squared[cells] += difference * (sample - mean[cells])
++
++        for squared in sum_squared_differences:
++            squared /= n_samples
++            np.sqrt(squared, out=squared)
++        z_mean, vz_mean, vx_pred_mean, vy_pred_mean, x_pred_mean, y_pred_mean = means
++        z_std, vz_std, vx_pred_std, vy_pred_std, x_pred_std, y_pred_std = sum_squared_differences
+ 
+         # zx/zy mean
+         zx_mean = z_mean[:,:zx_dim]

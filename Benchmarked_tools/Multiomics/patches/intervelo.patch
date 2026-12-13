@@ -1,0 +1,215 @@
+--- a/InterVelo/data.py
++++ b/InterVelo/data.py
+@@ -22,6 +22,7 @@
+         validation_split,
+         num_workers,
+         collate_fn=default_collate,
++        persistent_workers=None,
+     ):
+         self.validation_split = validation_split
+         self.shuffle = shuffle
+@@ -38,6 +39,10 @@
+             "collate_fn": collate_fn,
+             "num_workers": num_workers,
+         }
++        if persistent_workers is None:
++            persistent_workers = num_workers > 0
++        if num_workers > 0:
++            self.init_kwargs["persistent_workers"] = persistent_workers
+         super().__init__(sampler=self.sampler, **self.init_kwargs)
+ 
+     def _split_sampler(self, split):
+@@ -84,6 +89,7 @@
+         train=True,
+         velocity_genes=False,
+         use_scaled_u=False,
++        pred_unspliced=False,
+     ):
+         # check if data_source is a file path or inmemory data
+         if isinstance(data_source, str):
+@@ -106,12 +112,25 @@
+ 
+         N_cell, N_gene = self.Sx_sz.shape
+ 
+-        self.Ux_sz = torch.tensor(self.Ux_sz, dtype=torch.float32)
+-        self.Sx_sz = torch.tensor(self.Sx_sz, dtype=torch.float32)
+-        self.inputdata = torch.tensor(self.inputdata, dtype=torch.float32)
++        self.Ux_sz = self._to_float32_tensor(self.Ux_sz)
++        self.Sx_sz = self._to_float32_tensor(self.Sx_sz)
++        self.inputdata = self._to_float32_tensor(self.inputdata)
++
++        if pred_unspliced:
++            thresholds = torch.quantile(self.Ux_sz, 0.95, dim=1)
++            self.mask_u = self.Ux_sz > thresholds.unsqueeze(1)
++        else:
++            self.mask_u = torch.zeros((N_cell, 1), dtype=torch.bool)
+ 
+-        thresholds = torch.quantile(self.Ux_sz, 0.95, dim=1)
+-        self.mask_u = (self.Ux_sz > thresholds.unsqueeze(1)).int()
++    @staticmethod
++    def _to_float32_tensor(value):
++        if isinstance(value, torch.Tensor):
++            return value if value.dtype == torch.float32 else value.to(dtype=torch.float32)
++        if isinstance(value, np.ndarray):
++            if value.dtype != np.float32:
++                value = value.astype(np.float32, copy=False)
++            return torch.from_numpy(value)
++        return torch.as_tensor(value, dtype=torch.float32)
+ 
+     
+     def large_batch(self, device):
+@@ -157,9 +176,11 @@
+         shuffle=True,
+         validation_split=0.0,
+         num_workers=1,
++        persistent_workers=None,
+         training=True,
+         velocity_genes=False,
+         use_scaled_u=False,
++        pred_unspliced=False,
+     ):
+         self.data_source = data_source
+         self.dataset = VeloDataset(
+@@ -168,11 +189,17 @@
+             train=training,
+             velocity_genes=velocity_genes,
+             use_scaled_u=use_scaled_u,
++            pred_unspliced=pred_unspliced,
+         )
+         self.shuffle = shuffle
+         self.is_large_batch = batch_size == len(self.dataset)
+         super().__init__(
+-            self.dataset, batch_size, shuffle, validation_split, num_workers
++            self.dataset,
++            batch_size,
++            shuffle,
++            validation_split,
++            num_workers,
++            persistent_workers=persistent_workers,
+         )
+ 
+ 
+--- a/InterVelo/model.py
++++ b/InterVelo/model.py
+@@ -259,7 +259,8 @@
+             velo_mat = np.concatenate(velo_mat, axis=0)
+             pseudotime = np.concatenate(pseudotime, axis=0)
+             mix_z = np.concatenate(mix_z, axis=0)
+-            alpha_rates = np.concatenate(alpha_rates, axis=0)
++            if return_kinetic_rates:
++                alpha_rates = np.concatenate(alpha_rates, axis=0)
+             
+             if self.config["arch"]["args"]["pred_unspliced"]:
+                 velo_mat_u = np.concatenate(velo_mat_u, axis=0)
+@@ -292,4 +293,4 @@
+             for k, v in kinetic_rates.items():
+                 kinetic_rates[k] = np.concatenate(v, axis=0)
+ 
+-        return velo_mat, velo_mat_u, alpha_rates, kinetic_rates, pseudotime, mix_z, vector_field
+\ No newline at end of file
++        return velo_mat, velo_mat_u, alpha_rates, kinetic_rates, pseudotime, mix_z, vector_field
+--- a/InterVelo/train.py
++++ b/InterVelo/train.py
+@@ -97,9 +97,20 @@
+     configs["arch"]["args"]["n_genes"] = n_genes 
+     config = ConfigParser(configs)
+     logger = config.get_logger("train")
++    velocity_graph_n_jobs = configs["trainer"].get("velocity_graph_n_jobs", 10)
++    velocity_graph_backend = configs["trainer"].get("velocity_graph_backend", "threading")
++    velocity_graph_show_progress_bar = configs["trainer"].get(
++        "velocity_graph_show_progress_bar", False
++    )
+ 
+     # setup data_loader instances, use adata as the data_source to load inmemory data
+-    data_loader = config.init_obj("data_loader", module_data, data_source=adata, inputdata=inputdata)
++    data_loader = config.init_obj(
++        "data_loader",
++        module_data,
++        data_source=adata,
++        inputdata=inputdata,
++        pred_unspliced=configs["arch"]["args"].get("pred_unspliced", False),
++    )
+     valid_data_loader = data_loader.split_validation()
+     
+     model = config.init_obj("arch", module_arch, n_input=inputdata.shape[1])
+@@ -125,7 +136,14 @@
+     def callback_wrapper(epoch):
+         # evaluate all and return the velocity matrix (cells, features)
+         config_copy = configs["data_loader"]["args"].copy()
+-        config_copy.update(shuffle=False, validation_split=0, training=False, data_source=adata, inputdata=inputdata)
++        config_copy.update(
++            shuffle=False,
++            validation_split=0,
++            training=False,
++            data_source=adata,
++            inputdata=inputdata,
++            pred_unspliced=configs["arch"]["args"].get("pred_unspliced", False),
++        )
+         eval_loader = getattr(module_data, configs["data_loader"]["type"])(
+             **config_copy
+         )
+@@ -151,7 +169,14 @@
+ 
+     
+     config_copy = configs["data_loader"]["args"].copy()
+-    config_copy.update(shuffle=False, validation_split=0, training=False, data_source=adata, inputdata=inputdata)
++    config_copy.update(
++        shuffle=False,
++        validation_split=0,
++        training=False,
++        data_source=adata,
++        inputdata=inputdata,
++        pred_unspliced=configs["arch"]["args"].get("pred_unspliced", False),
++    )
+     eval_loader = getattr(module_data, configs["data_loader"]["type"])(
+             **config_copy
+         )
+@@ -206,7 +231,12 @@
+                 logg.hint(f"added 'pred_{k}' (adata.var)")
+ 
+     if configs["trainer"]["check_direction"]:
+-        scv.tl.velocity_graph(adata, n_jobs=10)
++        scv.tl.velocity_graph(
++            adata,
++            n_jobs=velocity_graph_n_jobs,
++            backend=velocity_graph_backend,
++            show_progress_bar=velocity_graph_show_progress_bar,
++        )
+         scv.tl.velocity_pseudotime(adata)
+         logg.hint("added 'velocity_pseudotime'(adata.obs)")
+ 
+@@ -230,7 +260,14 @@
+ 
+       
+             config_copy = configs["data_loader"]["args"].copy()
+-            config_copy.update(shuffle=False, validation_split=0, training=False, data_source=adata, inputdata=inputdata)
++            config_copy.update(
++                shuffle=False,
++                validation_split=0,
++                training=False,
++                data_source=adata,
++                inputdata=inputdata,
++                pred_unspliced=configs["arch"]["args"].get("pred_unspliced", False),
++            )
+             eval_loader = getattr(module_data, configs["data_loader"]["type"])(
+                 **config_copy
+             )
+@@ -292,10 +329,15 @@
+                         adata.var["pred_" + k] = v
+                         logg.hint(f"added 'pred_{k}' (adata.var)")
+ 
+-            scv.tl.velocity_graph(adata, n_jobs=10)
++            scv.tl.velocity_graph(
++                adata,
++                n_jobs=velocity_graph_n_jobs,
++                backend=velocity_graph_backend,
++                show_progress_bar=velocity_graph_show_progress_bar,
++            )
+             scv.tl.velocity_pseudotime(adata)
+             logg.hint(f"added 'velocity_pseudotime'(adata.obs)")
+ 
+     logg.hint(f"model scale1: {trainer.model.scale1}")
+     logg.hint(f"model scale2: {trainer.model.scale2}")
+-    return trainer
+\ No newline at end of file
++    return trainer

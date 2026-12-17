@@ -9,7 +9,10 @@ import pandas as pd
 
 
 def prepare(raw_path, source_root):
-    frame = pd.read_csv(raw_path, float_precision='round_trip')
+    if raw_path.suffix.lower() == '.parquet':
+        frame = pd.read_parquet(raw_path)
+    else:
+        frame = pd.read_csv(raw_path, float_precision='round_trip')
     required = {'method', 'id', 'cell_id', 'cosine', 'rescaled_cosine', 'scored'}
     if not required.issubset(frame.columns) or frame.duplicated(['method', 'id', 'cell_id']).any():
         raise ValueError('Invalid or duplicate cell-level downsampling observations')

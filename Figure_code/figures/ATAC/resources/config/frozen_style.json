@@ -1,0 +1,92 @@
+{
+  "methods": [
+    "GraphVelo",
+    "ArchVelo",
+    "MoFlow",
+    "CRAK-Velo",
+    "InterVelo",
+    "DynaVelo",
+    "MultiVelo",
+    "MultiVeloVAE",
+    "scKINETICS"
+  ],
+  "font": "Liberation Sans",
+  "font_resolved": "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+  "palette": [
+    "#F4F6F8",
+    "#D6E2EC",
+    "#A2BFD3",
+    "#608DAA",
+    "#284F6B"
+  ],
+  "palette_interpolation": "R grDevices::colorRamp, Lab",
+  "scales": {
+    "cpu_ram_gb": {
+      "transform": "log10",
+      "vmin": 0.7136650085449219,
+      "vmax": 16.89462661743164,
+      "oob": "squish"
+    },
+    "runtime_seconds": {
+      "transform": "log10",
+      "vmin": 0.9437333504358928,
+      "vmax": 2305.0014546116195,
+      "oob": "squish"
+    }
+  },
+  "missing_color": "#D9D9D9",
+  "missing_label": "NA",
+  "colorbar": {
+    "present": false,
+    "ticks": [],
+    "position": null
+  },
+  "titles": {
+    "runtime_seconds": "Runtime (min)",
+    "cpu_ram_gb": "CPU usage (GB)"
+  },
+  "width_inches": 4.5,
+  "row_height_inches": 2.75,
+  "png_dpi": 600,
+  "layout": {
+    "cell_left": 0.21,
+    "cell_width": 0.3,
+    "gene_left": 0.55,
+    "gene_width": 0.4,
+    "grid_bottom": 0.07,
+    "grid_height": 0.78,
+    "title_x": 0.575,
+    "title_y": 0.966,
+    "panel_x": 0.015,
+    "scaling_title_y": 0.895,
+    "title_fontsize": 10.2,
+    "panel_fontsize": 10.2,
+    "scaling_fontsize": 9.0,
+    "value_fontsize": 7.5,
+    "tick_fontsize": 7.3,
+    "method_fontsize": 8.0,
+    "tile_border_pt": 0.35,
+    "frame_color": "#7D858C",
+    "frame_width_pt": 0.7
+  },
+  "style_recovery": {
+    "scale_palette_transform": "recovered from existing frozen files",
+    "reference_layout": "compact reconstruction from supplied raster; not exact source reproduction",
+    "unrecoverable": [
+      "compact reference font identity and exact sizes",
+      "exact cell spacing/frame dimensions",
+      "original compact vector or plotting script"
+    ],
+    "no_diagnostic_layout": true
+  },
+  "rules": {
+    "source_scope": "Table S4/S5 rows35:45 A:V only",
+    "divisors": {
+      "Table S4": 60,
+      "Table S5": 1
+    },
+    "aggregation": "median of successful numeric values across three topologies",
+    "keep_explicit_zero": true,
+    "no_dynavelo_performance_exclusions": true
+  }
+}

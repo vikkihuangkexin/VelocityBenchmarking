@@ -1,0 +1,3 @@
+method,Real (Cell lineage/subtype),Real (Cell cycle phase),Real (Time series),Simulated (Dyngen),Simulated (Bursting),Simulated (Lineage tracing)
+TSvelo,1,1,1,,,
+RegVelo,2,2,2,,,

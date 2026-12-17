@@ -1,0 +1,13 @@
+tool_name,dataset_name,n_run_pairs,mean_pairwise_rescaled_cosine,median_pairwise_rescaled_cosine,min_pairwise_rescaled_cosine,max_pairwise_rescaled_cosine
+Pyro-Velocity,7_Mm_PancreasE15.5,10,1,1,1,1
+NeuroVelo,7_Mm_PancreasE15.5,10,0.968451,0.968644,0.963289,0.97493
+UniTVelo,7_Mm_PancreasE15.5,10,1,1,1,1
+SDEvelo,7_Mm_PancreasE15.5,10,1,1,1,1
+InterVelo,7_Mm_PancreasE15.5,10,0.999101,0.999096,0.999063,0.99916
+VeloAE,7_Mm_PancreasE15.5,10,0.991566,0.989391,0.985303,0.999202
+DeepVelo,7_Mm_PancreasE15.5,10,0.855199,0.853985,0.843164,0.870514
+veloVI,7_Mm_PancreasE15.5,10,0.945016,0.945356,0.941239,0.948014
+VeloVAE,7_Mm_PancreasE15.5,10,0.834969,0.82832,0.823668,0.859257
+DeepKINET,7_Mm_PancreasE15.5,10,0.786623,0.78124,0.749542,0.821271
+SvelvetVAE,7_Mm_PancreasE15.5,10,0.661974,0.64378,0.505195,0.821184
+LatentVelo,7_Mm_PancreasE15.5,10,0.5212,0.528567,0.398895,0.605702

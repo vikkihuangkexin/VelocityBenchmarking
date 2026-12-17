@@ -1,0 +1,11 @@
+{
+  "Real_CBDir_lower": -0.20001761942357102,
+  "approval": "User approved only extending the Real CBDir lower bound; original upper bound and every other axis remain unchanged.",
+  "baseline_lower": -0.1670969774202069,
+  "baseline_upper": 0.354030892254859,
+  "trigger_method": "cell2fate",
+  "trigger_mean": -0.1085899461009582,
+  "trigger_se": 0.0805639770151926,
+  "rule": "mean - SE - 0.02 * (baseline_upper - (mean - SE))",
+  "scope": "SuppFig2 Real, shared by main26 and paired2 blocks"
+}

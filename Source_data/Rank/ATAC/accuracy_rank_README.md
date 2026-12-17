@@ -2,8 +2,6 @@
 
 Companion table: [accuracy_rank.csv](accuracy_rank.csv). One row per method; 9 methods and 9 available category scores.
 
-These definitions describe the existing table. Scores, ranks, component values, and missing values are unchanged.
-
 ## Calculation and interpretation
 
 Per-task z uses the sample SD (ddof=1) across the selected method roster. Fewer than two usable methods or zero SD yields a missing z. Valid raw zeros and negative values are retained. Negative component scores indicate below-task-average relative performance, not invalid measurements.

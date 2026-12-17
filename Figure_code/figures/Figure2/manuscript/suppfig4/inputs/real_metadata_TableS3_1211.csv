@@ -1,0 +1,65 @@
+No.,Data_ID,Species,Tissue,Sequencing type,Accession ID/Link,PMID,Label type,Lineage,Lineage reference,Evidenc e,dataset_number
+1,1_Mm_DentateGyrus,Mus musculus,Dentate gyrus,10x Genomics ,GSE104323,29335606.0,Cell lineage/subtype,RadialGlia→nIPC→Nbl1→ImmGranule1→Granule,"Hochgerner et al. 2018; Hodge RD et al. 2008; Toni N, Schinder AF. 2016",Clonal lineage tracing; BrdU labeling,1
+2,2_Mm_PNSGlia,Mus musculus,Sympatho-adrenal anlage,Smart-seq2,PRJNA390143,28684471.0,Cell lineage/subtype,Schwann cell precursors→chromaffin,"Alessandro, et al. 2017",Genetic lineage tracing; genetic ablation,2
+3,3_Mm_BoneMarrow,Mus musculus,Bone marrow,inDrop,GSE109989,29921301.0,Cell lineage/subtype,,,,3
+4,4_Mm_VisualCortex,Mus musculus,Visual Cortex,inDrop,GSE102827,29230054.0,Cell lineage/subtype,,,,4
+5,5_Mm_SmallIntEpith,Mus musculus,Small intestinal epithelium,Smart-seq2,GSE92332,29144463.0,Cell lineage/subtype,Stem → TA.G1 → TA.G2 → Enterocyte Progenitor Early → Enterocyte.Progenitor Late → Enterocyte Immature Distal → Enterocyte Mature Distal,"Adam L., et al. 2017; Kristen M., et al. 2019",Genetic lineage tracing,5
+6,6_Hs_Forebrain,Homo sapiens,Forebrain,10x Genomics ,SRP129388,30089906.0,Cell lineage/subtype,Radial glia→Neuroblast→Immature neuron→Neuron,"La Manno, Gioele, et al. 2018",Live-cell imaging; clonal analysis (broad lineage),6
+7,7_Mm_PancreasE15.5,Mus musculus,Pancreatic,10x Genomics ,GSE132188,31160421.0,Cell lineage/subtype,Ductal→Ngn3 low EP→Ngn3 high EP→Pre-endocrine,"Bastidas-Ponce, Aimée, et al. 2019; Gradwohl, Gérard, et al. 2000",Genetic lineage tracing; Ngn3 knockout (broad lineage),7
+8,8_Mm_AdultTestis,Mus musculus,Testis,10x Genomics ,"GSE109033
+https://www.fmi.ch/groups/gbioinfo/RNAVeloQuant/Spermatogenesis_sce_quantifications_combined.rds",30404016.0,Cell lineage/subtype,Diplotene/Secondary spermatocytes→Early Round spermatids→Mid Round spermatids→Late Round spermatids,"Hermann, Brian P., et al. 2018; Lukassen, Soeren, et al. 2018",BrdU pulse-chase; histological staging,8
+9,9_Mm_AgedBrain,Mus musculus,Brain,10x Genomics ,"GSE129788
+https://www.fmi.ch/groups/gbioinfo/RNAVeloQuant/OldBrain_sce_quantifications_combined.rds",31551601.0,Cell lineage/subtype,,,,9
+10,10_Mm_PFC,Mus musculus,Prefrontal cortex,10x Genomics ,"GSE124952
+https://www.fmi.ch/groups/gbioinfo/RNAVeloQuant/PFC_sce_quantifications_combined.rds",31519873.0,Cell lineage/subtype,OPC→NF Oligo→Oligo,Bhattacherjee et al. 2019; Sim et al. 2002,Genetic lineage tracing,10
+11,11_Mm_Gastrulation,Mus musculus,Embryos,10x Genomics ,E-MTAB-6967,30787436.0,Cell lineage/subtype,Blood progenitors 1→Blood progenitors 2→Erythroid1→Erythroid2→Erythroid3,"Pijuan-Sala, Blanca, et al. 2019; Palis, James. 2016",Embryonic time-course sampling; gene knockout,11
+12,12_Hs_RPE1-FUCCI,Homo sapiens,Retinal pigment epithelial cells (RPE1-FUCCI),scEU-seq,GSE128365,32139547.0,Cell cycle phase,M→M-G1→G1-S→S→G2-M,"van den Berg, Jeroen, et al. 2024",Biological knowledge (cell cycle),12
+13,13_Hs_FetalLiver,Homo sapiens,Fetal liver,10x Genomics ,E-MTAB-7407,34225769.0,Cell lineage/subtype,MEMP→Early Erythroid→Mid Erythroid→Late Erythroid,"Barile, Melania, et al. 2021",Single-cell differentiation assays (broad lineage),13
+14,14_Mm_IntestinalOrg,Mus musculus,Murine intestinal organoids,scEU-seq,GSE128365,32139547.0,Cell lineage/subtype,Stem cells→TA cells→Enterocytes,"Jaladanki, Rao N., and Jian-Ying Wang. 2016; Barker, Nick, et al. 2007",Genetic lineage tracing,14
+15,15_Mm_Retina,Mus musculus,Retina,10x Genomics ,GSM3466902,31399471.0,Cell lineage/subtype,Neuroblast→AC/HC,"Lo Giudice, Quentin, et al. 2019",Genetic lineage tracing; Ptf1a knockout,15
+16,16_Mm_CortexCulture,Mus musculus,Cortical cultures,scNT-seq,GSE141851,32868927.0,Time phase,0 min → 15 min → 30 min → 60 min → 120 min,"Qiu, Qi, et al. 2020",KCl stimulation time course,16
+17,17_Mm_HindbrainPons,Mus musculus,Hindbrain,10x Genomics ,SRP135960,30096314.0,Cell lineage/subtype,OPCs→COPs→NFOLs→MFOLs,"Zeisel, Amit, et al. 2018; Marques, Sueli, et al. 2016",Genetic lineage tracing,17
+18,18_Hs_PBMC-CITE,Homo sapiens,Peripheral blood,CITE-seq,GSE100866,35017482.0,,,,,18
+19,19_Hs_PBMC-REAP,Homo sapiens,Peripheral blood,REAP-seq,GSE100501,28854175.0,,,,,19
+20,20_Hs_PBMC1k,Homo sapiens,Peripheral blood,10x Genomics ,https://support.10xgenomics.com/single-cell-gene-expression/datasets/3.0.0/pbmc_1k_protein_v3,,,,,,20
+21,21_Hs_PBMC10k,Homo sapiens,Peripheral blood,10x Genomics ,https://support.10xgenomics.com/single-cell-gene-expression/datasets/3.0.0/pbmc_10k_protein_v3,,,,,,21
+22,22_Mm_BrainE18,Mus musculus,Brain,10x Multiome,https://www.10xgenomics.com/resources/datasets/fresh-embryonic-e-18-mouse-brain-5-k-1-standard-1-0-0,,Cell lineage/subtype,RG/Astro/OPC→IPC→V-SVZ,"Li, Chen, et al. 2023",Bioinformatics analysis; biological knowledge,22
+23,23_Hs_Embryo,Homo sapiens,Embryos,Smart-seq2,E-MTAB-3929,27062923.0,Cell lineage/subtype,embryonic day 3→embryonic day 4→embryonic day 5→embryonic day 6→embryonic day 7,Petropoulos et al. 2016,Developmental time-course sampling,23
+24,24_Mm_Skin,Mus musculus,Skin,SHARE-seq,GSE140203,33098772.0,Cell lineage/subtype,"TAC-1/TAC-2→Hair Shaft-cuticle/cortex
+TAC-1/TAC-2→Medulla
+TAC-1→IRS","Ma, Sai, et al. 2020; Yang, Hanseul, et al. 2017",Genetic lineage tracing (TAC derivatives),24
+25,25_Hs_Brain,Homo sapiens,Brain,10x Multiome,GSE162170,34390642.0,Cell lineage/subtype,RG/Astro→Cyc.→nIPC/ExN→ExM→ExUp,"Trevino, Alexandro E., et al. 2021",Bioinformatics analysis; biological knowledge ,25
+26,26_Hs_Blood,Homo sapiens,Blood,10x Multiome,GSE209878,36229609.0,Cell lineage/subtype,HSC→MPP→LMPP→GMP→Granulocyte,"Li, Chen, et al. 2023",Clonal differentiation assays (broad hierarchy),26
+27,27_Mm_mESC,Mus musculus,Embryonic stem cells,10x Genomics,GSE167609,35606383.0,Cell cycle phase,G1→S→G2M,"Riba, Andrea, et al. 2022",DNA-content flow cytometry; FACS,27
+28,28_Hs_FetalLungFib,Homo sapiens,Fetal lung,10x Genomics ,GSE167609,35606383.0,Cell cycle phase,G1→S→G2M,"Riba, Andrea, et al. 2022",DNA-content flow cytometry,28
+29,29_Hs_RPE,Homo sapiens,Retinal pigment epithelial cell,10x Chromium 3′ v3.1,GSE250148,39482463.0,Cell cycle phase,G1→S→G2M,"Lederer, Alex R., et al. 2024",Live-cell imaging; EdU labeling,29
+30,30_Hs_A549,Homo sapiens,Lung cancer cell,sci-fate,GSE131351,32284584.0,Cell lineage/subtype,G1→S→G2M,"Cao, Junyue, et al. 2020",Biological knowledge; FUCCI imaging (cell cycle),30
+31,31_Mm_Brain,Mus musculus,Developing hindbrain/cerebellum (E10–P14),10x Genomics ,GSE118068,31043743.0,Cell lineage/subtype,"Neural stem cells→Gliogenic progenitors
+Differentiating GABA interneurons→GABA interneurons","Vladoiu, Maria C., et al. 2019",Genetic lineage tracing; clonal analysis (broad lineage),31
+32,32_Mm_Embryo,Mus musculus,Embryos,sci-RNA-seq3,GSE119945,30787437.0,Cell lineage/subtype,Early mesenchyme→Limb mesenchyme→Chondrocyte progenitors→Chondrocytes/Osteoblasts,"Cao, Junyue, et al. 2019",Genetic lineage tracing (osteochondral progenitors),32
+33,33_Mm_Testis,Mus musculus,Testes,FLOUR-seq,PRJNA1010954,37941145.0,Cell lineage/subtype,Embryonic stem cells →Embryonic cells  ,,Biological knowledge,33
+34,34_Mm_ESC,Mus musculus,Embryonic stem cells,SCRB-seq,GSE79578,29061959.0,Time phase,6h→12h→24h→36h→48h→60h→72h→96h,"Semrau, Stefan, et al. 2017",Retinoic-acid differentiation time course,34
+35,35_Dm_Embryo,Drosophila melanogaster,Embryos,sci-RNA-seq/sci-ATAC-seq,GSE190149,35926038.0,Cell lineage/subtype,Neural progenitors → Sensory progenitors → Mature neurons,"Calderon, Diego, et al. 2022",BrdU birthdating (PNS); biological knowledge,35
+36,36_Mm_Brain,Mus musculus,Brain,10x Genomics,PRJNA637987,34321664.0,Cell lineage/subtype,"Neuronal progenitor cells→Neuronal cells
+Neural progenitor cells→Interneuron cells","La Manno, Gioele, et al. 2021",Live-cell imaging; progenitor transplantation (broad lineage),36
+37,37_Hs_BoneMarrow,Homo sapiens,Bone marrow mononuclear cells,CITE-seq,SRP188993,31178118.0,Cell lineage/subtype,Hematopoietic stem cells→Erythroid progenitor,"Stuart, Tim, et al. 2019",Biological knowledge; clonal differentiation assays,37
+38,38_Mm_BoneMarrow,Mus musculus,Bone marrow,inDrop,GSE140802,31974159.0,Cell lineage/subtype,Undifferentiated→DC-like-monocyte,"Weinreb, Caleb, et al. 2020",Clonal barcode tracing; differentiation assays,38
+39,39_Mm_DentateGyrus,Mus musculus,Dentate gyrus of the hippocampus,Fluidigm C1/10x Genomics,GSE95753,29335606.0,Cell lineage/subtype,"OPC→OL
+Radial Glia-like→Astrocytes
+Neuroblast→Granule immature","Hochgerner, Hannah, et al. 2018; Seri, Bettina, et al. 2001; Kempermann, Gerd, Hongjun Song, and Fred H. Gage. 2015",Genetic lineage tracing; clonal analysis (broad lineages),39
+40,40_Mm_Pancreas,Mus musculus,Pancreas,10x Genomics ,GSE207943,37167403.0,Cell lineage/subtype,Acinar→Ductal,"Burdziak, Cassandra, et al. 2023",Genetic lineage tracing,40
+41,41_Mm_Gastrulation,Mus musculus,Gastrulation,10x Genomics ,GSE87038,30787436.0,Cell lineage/subtype,Blood progenitors 1→Blood progenitors 2→Erythroid1→Erythroid2→Erythroid3,"Pijuan-Sala, Blanca, et al. 2019",Biological knowledge,41
+42,42_Mm_Embryo,Mus musculus,Embryos,10x Genomics ,GSE117542,31086336.0,Cell lineage/subtype,"Angioblasts → Primitive blood
+Visceral endoderm→Gut endoderm","Chan, Michelle M., et al. 2019",CRISPR lineage recording; bioinformatics analysis,42
+43,43_Mm_LungTumor,Mus musculus,Lung,10x Genomics ,PRJNA803321,35523183.0,Cell lineage/subtype,Pre-EMT→Early EMT 1→Mesenchymal-1→Mesenchymal-2,"Yang, Dian, et al. 2022",CRISPR lineage tracing,43
+44,44_Hs_Blood,Homo sapiens,Blood,10x Genomics ,SRP073767,28091601.0,Cell lineage/subtype,CD8+/CD45RA+ Naive Cytotoxic→CD8+ Cytotoxic T,"Zheng, Grace XY, et al. 2017",In vitro T-cell differentiation; flow cytometry,44
+45,45_Mm_BoneMarrow,Mus musculus,Bone marrow,10x Genomics,https://github.com/HaghverdiLab/velocity_notebooks/tree/main/datasets/HSPC,36170235.0,Cell lineage/subtype,HSCs #1.→HSCs #2→LMPPs #1→LMPPs #2→Myel. prog. #1→Myel. prog. #2→Myel. prog. #3,"Marot-Lassauzaie, Valérie, et al. 2022",Bioinformatics analysis; biological knowledge,45
+46,46_Mm_Skin,Mus musculus,Skin,10x Genomics,GSE149622,33536623.0,Cell lineage/subtype,Quiescent-like → ILC3-like,"Bielecki, Piotr, et al. 2021",In vitro ILC differentiation; flow cytometry,46
+47,47_Hs_CD34_HSPC,Homo sapiens,Hematopoietic stem/progenitor cells,scNT-seq,GSE193517,35108499.0,Cell lineage/subtype,HSC→MEP-like→Ery,"Qiu, Xiaojie, et al. 2022",HSPC differentiation,47
+48,48_Mm_Testis,Mus musculus,Testes,HIT-scISOseq,CNP0004694,37941145.0,Cell lineage/subtype,spermatocytes→round spermatids→elongating spermatids,"Zhang, Chen, et al. 2023",BrdU pulse-chase; histological staging,48
+49,49_Gg_HeartD14,Gallus gallus,Heart,10x Genomics,https://doi.org/10.5281/zenodo.6798659,39108639.0,Cell lineage/subtype,Immature myocardial cells→Cardiomyocytes-1,"Abdelaal, Tamim, et al. 2024; Mantri, Madhav, et al. 2021",Developmental time-course sampling,49
+50,50_Mm_Brain,Mus musculus,Brain,10x Genomics,https://doi.org/10.5281/zenodo.6798659,39108639.0,Cell lineage/subtype,Radial glia → Neuroblast → Neuron,"Abdelaal, Tamim, et al. 2024; Götz, Magdalena, and Wieland B. Huttner. 2005",Biological knowledge; live-cell imaging,50
+51,51_Mm_Embryo,Mus musculus,Embryos,seqFISH,https://doi.org/10.5281/zenodo.6798659,39108639.0,Cell lineage/subtype,Mixed mesenchymal mesoderm→ Splanchnic mesoderm,"Abdelaal, Tamim, et al. 2024; Prummel, Karin D., Susan Nieuwenhuize, and Christian Mosimann. 2020; Pijuan-Sala, Blanca, et al. 2019; Henrique, Domingos, et al. 2015",Bioinformatics analysis; biological knowledge,51
+52,52_Mm_Thymus,Mus musculus,Thymus,10x Multiome,GSE274324,40836089.0,Cell lineage/subtype,Immature mTEC → Transitional mTEC → Early mature mTEC → Mid mature mTEC → Late mature mTEC,"Gamble, Noah, et al. 2025",Genetic lineage tracing; ablation–recovery time course,52
+53,53_Hs_PBMC,Homo sapiens,Blood,10x Multiome,https://www.10xgenomics.com/resources/datasets/pbmc-from-a-healthy-donor-no-cell-sorting-10-k-1-standard-2-0-0,,Cell lineage/subtype,CD14 Mono→CD16 Mono,,Deuterium pulse-chase; adoptive transfer,53
+54,54_Hs_Cortex,Homo sapiens,Cerebral cortex,10x Multiome,GSE204684,37824614.0,Cell lineage/subtype,RG → IPC → EN-fetal-early → EN-fetal-late → EN,"Zhu, Kaiyi, et al. 2023",Live-cell imaging; developmental sampling,54

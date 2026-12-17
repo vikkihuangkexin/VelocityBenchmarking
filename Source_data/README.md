@@ -1,8 +1,9 @@
 # Source data
 
-Input data for the code in **`Figure_code/`**. Every CSV is a measurement matrix
-exported from the study's supplementary tables; a few files are provenance
-manifests that record where each matrix came from.
+Inputs for the [figure reproduction workflows](../Figure_code/figures/README.md).
+Measurement summaries come from benchmark outputs. Resource and usability tables
+come from the supplementary workbook. The provenance manifest gives the source
+archives or worksheets for the current inputs.
 
 ## Layout
 
@@ -18,10 +19,12 @@ measurements_raw/
       summary/                      accuracy / consistency metric matrices
       downsampling/                 downsampling-perturbation stability
       std/                          multi-run batch-run SD (scRNA only)
-      measurements_corr/            paired metric vs ground-truth values (scRNA only)
       auxiliary/                    per-cell eSVC values (Spatial only)
+    measurements_corr/              paired metric vs ground-truth values (scRNA only)
 scalability/                        runtime / CPU RAM / GPU VRAM
 usability/                          scoring rules and per-item scores
+Rank/                               benchmark score and rank exports
+GRN/                                GRN input provenance for TSvelo and RegVelo
 ```
 
 ## `measurements_raw/`
@@ -55,14 +58,17 @@ modalities:
 
 | File | Modality |
 |---|---|
-| `GroundTruthCorrelation_<Modality>_downsampling_02_summary.csv` | scRNA, ATAC |
+| `GroundTruthCorrelation_scRNA_simulation_02_summary.csv` and `GroundTruthCorrelation_scRNA_simulation_03_batchrun_std.csv` | scRNA |
+| `GroundTruthCorrelation_ATAC_downsampling_02_summary.csv` | ATAC |
 | `AngleConsistency/CBDir/TransitionScore/STC/SVC_Spatial_downsampling_02_summary.csv` | Spatial |
 | `aggregation_counts.csv` (per-run value + `n_scored_cells`) | ATAC |
 | `aggregation_receipt.json`, `source_comparison.json` | ATAC (export provenance) |
 
 `measurement/std/` — scRNA only. `*_03_batchrun_std.csv` hold the per-metric
 standard deviation across the multi-run batch runs (deep-learning tools).
-ATAC and Spatial use `stability_mode = downsampling_only`.
+The separately exported RNA downsampling SD is stored beside the downsampling
+summary. The ATAC downsampling summary is aggregated from scored cell-level
+measurements. The shared ATAC and Spatial stability profiles use downsampling.
 
 `measurements_corr/` — scRNA only. `gtc_paired_values.csv` has
 `metric`, `method`, `dataset_id`, `simulation_family`, `metric_value`,
@@ -77,8 +83,8 @@ ATAC and Spatial use `stability_mode = downsampling_only`.
 `protocol`, `measure`, `dataset_id`, `unit`, `cells`, `genes`, `method`,
 `clean_value`, `value_status` and full source locators (`source_path`,
 `source_locator`, `source_workbook`). Missing entries stay in the file with a
-`value_status` such as `method_not_provided` instead of being dropped. Only the
-`top_scRNA` protocol enters the Scalability score; VRAM does not.
+`value_status` such as `method_not_provided` instead of being dropped. The shared engine scores the main resource protocol for each modality using
+runtime and CPU RAM. GPU VRAM is reported separately.
 
 ## `usability/`
 
@@ -87,3 +93,8 @@ ATAC and Spatial use `stability_mode = downsampling_only`.
 | `usability_rules.csv` | 24 subcategories with category/subcategory weights (Table S7) |
 | `{scRNA,ATAC,Spatial}_usability_items.csv` | per-method item scores, `evidence_note`, `source_url` (Table S8) |
 
+The weighted usability score uses Installability (25%), Code quality (25%),
+Usage guidance (20%), Maintenance (15%), and Publication quality (15%).
+
+See [rank exports](Rank/) for the shared benchmark tables and manuscript
+directional ranks.

@@ -1,0 +1,34 @@
+{
+  "font": "Arimo",
+  "font_file": "/usr/share/fonts/truetype/croscore/Arimo-Regular.ttf",
+  "scatter_shared_xylim": [
+    -2.051533104419311,
+    1.3497485693447002
+  ],
+  "scatter_area": "504 pt^2 * valid/eligible",
+  "coverage_denominators": {
+    "real": 85,
+    "sim": 150
+  },
+  "raw_statistics": "median; type-7 Q1-Q3; filled circles",
+  "radar_axes_top_clockwise": [
+    "Install",
+    "Code",
+    "Guide",
+    "Maint.",
+    "Pub."
+  ],
+  "radar_range": [
+    0,
+    10
+  ],
+  "score_axis_limits": [
+    -0.84,
+    1.12
+  ],
+  "b_linewidth": 4.94,
+  "b_capstyle": "round",
+  "rank_bar": "10-Accuracy_rank",
+  "real_role": "main_Fig4_ABC",
+  "sim_role": "supplementary_ABC_unassigned_number"
+}

@@ -1,8 +1,6 @@
 # Spatial Scalability ranking
 
-Companion table: [scalability_rank.csv](scalability_rank.csv). One row per method; 7 methods and 5 available category scores.
-
-These definitions describe the existing table. Scores, ranks, component values, and missing values are unchanged.
+Companion table: [scalability_rank.csv](scalability_rank.csv). One row per method; 7 methods and 7 available category scores.
 
 ## Calculation and interpretation
 

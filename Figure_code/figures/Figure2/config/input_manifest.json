@@ -1,195 +1,203 @@
 {
   "baseline_archive": "scRNA_accuracy_A_std_complete.zip",
   "baseline_sha256": "688bbdb78fe1462ca7a134a932238d19fd305845558cdfd11b21da533ead05ab",
-  "updated_archive": "summary_scRNA.zip",
-  "updated_archive_sha256": "8c40201e85af4fb9040bc21771dd7d83019835b0ba9f767ccacd189fc84378e3",
-  "downsampling_source": "Unchanged baseline raw CSV; no separate replacement was supplied in this request.",
+  "updated_archive": "scRNA_measurements(2).zip",
+  "updated_archive_sha256": "93f601990ede090cb169fd2fc751a246d880cb15be6bf86692bba2f9d426c367",
+  "downsampling_source": "Ground-truth correlation and batch-run SD from the current archive.",
   "method_annotations": "Not supplied in the baseline; all editable entries are explicitly Unverified.",
   "source_run_count": "Unknown; the input files contain SD summaries, not run-level values.",
   "inputs": [
     {
       "path": "data/raw/summary/AngleConsistency_scRNA_real_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/AngleConsistency_scRNA_real_02_summary.csv",
-      "bytes": 21127,
-      "sha256": "90cdef789c6afc27cd5a0bff535e851591ed8ab83269f4142c8d051349bfda20"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/AngleConsistency_scRNA_real_02_summary.csv",
+      "bytes": 19100,
+      "sha256": "6ef8973147fd2c3f95079739951e234d565b5004ff2a82ee9b1aeda9470e4875"
     },
     {
       "path": "data/raw/std/AngleConsistency_scRNA_real_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/AngleConsistency_scRNA_real_03_batchrun_std.csv",
-      "bytes": 6703,
-      "sha256": "3b56568b64cb6892ea30ce90e3095752ac72b690b738589043d93425f4b0b78f"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/AngleConsistency_scRNA_real_03_batchrun_std.csv",
+      "bytes": 7615,
+      "sha256": "c30cb38335d6fa999f2ebdffd93beb74849dc9b0c093cdb6e935a1cd774ceef2"
     },
     {
       "path": "data/raw/summary/AngleConsistency_scRNA_simulation_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/AngleConsistency_scRNA_simulation_02_summary.csv",
-      "bytes": 21916,
-      "sha256": "69676ccf201608ea1a4c48163489b1d8f8d228e831412fa216332b350cab8d1b"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/AngleConsistency_scRNA_simulation_02_summary.csv",
+      "bytes": 21792,
+      "sha256": "2fe8e19451ea502f5368af00d7e9c347ef0160dd2338d53540749b8576dba1d0"
     },
     {
       "path": "data/raw/std/AngleConsistency_scRNA_simulation_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/AngleConsistency_scRNA_simulation_03_batchrun_std.csv",
-      "bytes": 19715,
-      "sha256": "3fe6efefa6c3d354f6165faf8515ef932b7ccf6298e7ee080ef7f187ee655cb9"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/AngleConsistency_scRNA_simulation_03_batchrun_std.csv",
+      "bytes": 21864,
+      "sha256": "713f85f99ce89328db924dfab5676f65891b1f64aa66a63cb96efdd9f0712202"
     },
     {
       "path": "data/raw/summary/CBDir_scRNA_real_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/CBDir_scRNA_real_02_summary.csv",
-      "bytes": 25768,
-      "sha256": "58f627189465b00bd7007a61d1ab99a0c3335dd20cf53a6f96074d2e71447664"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/CBDir_scRNA_real_02_summary.csv",
+      "bytes": 25689,
+      "sha256": "5355b8f87a85fcebd08d6880d0a0b232686da18babd136ad88dd204ec1f5b411"
     },
     {
       "path": "data/raw/std/CBDir_scRNA_real_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/CBDir_scRNA_real_03_batchrun_std.csv",
-      "bytes": 7389,
-      "sha256": "84b42f36befdf03c5e5bc44ce49c31d57fe3b80c357c43349ed0e31443fbf90d"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/CBDir_scRNA_real_03_batchrun_std.csv",
+      "bytes": 8362,
+      "sha256": "cf9761f6a9c0671e33fca2e584d73c0fcd62dcf27fb8f3f002c26d26edcca058"
     },
     {
       "path": "data/raw/summary/CBDir_scRNA_simulation_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/CBDir_scRNA_simulation_02_summary.csv",
-      "bytes": 67044,
-      "sha256": "d13d6de5ab8f76be60a6975a66ef44d8ea192dedf1f717a348c937be88e9a29c"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/CBDir_scRNA_simulation_02_summary.csv",
+      "bytes": 63317,
+      "sha256": "c5fa0f05c2bda2add14da1055333ca3a1ef0732e0ff0774ee7f6b7699f8fd92b"
     },
     {
       "path": "data/raw/std/CBDir_scRNA_simulation_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/CBDir_scRNA_simulation_03_batchrun_std.csv",
-      "bytes": 21698,
-      "sha256": "fdb4cdbac9bb23bc164f8144bab86655c20ec847c832e465e45b4301a7a3dc29"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/CBDir_scRNA_simulation_03_batchrun_std.csv",
+      "bytes": 24149,
+      "sha256": "c4692cc03eda3b9acf2ece60b551e5624040b5fb86ff3c678001b19c643cf23e"
     },
     {
       "path": "data/raw/summary/ConsistencyScore_scRNA_real_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/ConsistencyScore_scRNA_real_02_summary.csv",
-      "bytes": 26439,
-      "sha256": "44e9bc1b87778896a14d122231845e54bb8e6e9f491fe314c38b2094763bf4d8"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/ConsistencyScore_scRNA_real_02_summary.csv",
+      "bytes": 27240,
+      "sha256": "6fa728a4b8c7c782f724f9d5693dfaa02ae04c47890cc1675eb8cfcf22004fd7"
     },
     {
       "path": "data/raw/std/ConsistencyScore_scRNA_real_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/ConsistencyScore_scRNA_real_03_batchrun_std.csv",
-      "bytes": 8793,
-      "sha256": "f1d6a7edad37358fe2b9975e5ff9d0740f93c7a3333a1785c59e6386be3e7fa2"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/ConsistencyScore_scRNA_real_03_batchrun_std.csv",
+      "bytes": 10179,
+      "sha256": "9c28425ef7a1faabba74d02b64f2024e81ce56ed56b6ea4baa00835d683b1580"
     },
     {
       "path": "data/raw/summary/ConsistencyScore_scRNA_simulation_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/ConsistencyScore_scRNA_simulation_02_summary.csv",
-      "bytes": 60706,
-      "sha256": "d30707451010b09513b9ba22c0654e6bc3a4052f2ff2daad4a0a31dee2323210"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/ConsistencyScore_scRNA_simulation_02_summary.csv",
+      "bytes": 58610,
+      "sha256": "ab02dbdc39af2faaf7ddcc1df89e792f5e9bc1110c7d77e03c6c3ea3605807e7"
     },
     {
       "path": "data/raw/std/ConsistencyScore_scRNA_simulation_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/ConsistencyScore_scRNA_simulation_03_batchrun_std.csv",
-      "bytes": 23548,
-      "sha256": "881b2f6941932d97deac56d9e5c566207280bb856172a00675f9f03518a88c34"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/ConsistencyScore_scRNA_simulation_03_batchrun_std.csv",
+      "bytes": 26494,
+      "sha256": "43347ab0c57fa1b278aee0fa89658115fa60aa06dfc4a508e3d3b3714e59325b"
     },
     {
       "path": "data/raw/summary/GroundTruthCorrelation_scRNA_simulation_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/GroundTruthCorrelation_scRNA_simulation_02_summary.csv",
-      "bytes": 30270,
-      "sha256": "5e9230e64eb0c2e3af865c91a69468abb8ef951e48fa3ae7096211802c600dcd"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/GroundTruthCorrelation_scRNA_simulation_02_summary.csv",
+      "bytes": 29229,
+      "sha256": "8def6dbdaabd3619c565906468000499673d8de082321f1d5aa1f4e351818234"
     },
     {
       "path": "data/raw/std/GroundTruthCorrelation_scRNA_simulation_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/GroundTruthCorrelation_scRNA_simulation_03_batchrun_std.csv",
-      "bytes": 20167,
-      "sha256": "f9696433d537a13fe3f66c54e61574771b2cb2f5d58e3de82f892eefb10b9af0"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/GroundTruthCorrelation_scRNA_simulation_03_batchrun_std.csv",
+      "bytes": 22349,
+      "sha256": "bf488f6dd4402e548ae5815829a045f8a57b5770ba563c92257caa18599cbba3"
     },
     {
       "path": "data/raw/summary/ICCoh_scRNA_real_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/ICCoh_scRNA_real_02_summary.csv",
-      "bytes": 27963,
-      "sha256": "a349da9541f4ab172924f39e68b53f72aa9aaa65f844d1afa906ee75d1f095d5"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/ICCoh_scRNA_real_02_summary.csv",
+      "bytes": 27779,
+      "sha256": "8a7016ef48b5d0589bf501b2d2d9962957ee5d8e39442ea651ff89e5ceb6e8a0"
     },
     {
       "path": "data/raw/std/ICCoh_scRNA_real_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/ICCoh_scRNA_real_03_batchrun_std.csv",
-      "bytes": 8790,
-      "sha256": "a9f4785c25470b146e2c024e2d72c46e518f3d8593d650f1bc110f0f480aa44b"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/ICCoh_scRNA_real_03_batchrun_std.csv",
+      "bytes": 10116,
+      "sha256": "20ed81c425f55cd95ed20ef4d102f74340947ed24ad8768e331f3c23a72e289f"
     },
     {
       "path": "data/raw/summary/ICCoh_scRNA_simulation_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/ICCoh_scRNA_simulation_02_summary.csv",
-      "bytes": 63168,
-      "sha256": "2dd7904dee324597d78b1bd4191bc7382d8cafe215e2175ea44704d0ba3c5488"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/ICCoh_scRNA_simulation_02_summary.csv",
+      "bytes": 59398,
+      "sha256": "3cbf985d35287fe7eb65d7a6476a2bea2defe27732be2a21c094783e782b36aa"
     },
     {
       "path": "data/raw/std/ICCoh_scRNA_simulation_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/ICCoh_scRNA_simulation_03_batchrun_std.csv",
-      "bytes": 22369,
-      "sha256": "7d9a0e1541341218539d909363eed7c4314a928d8bafda22f91e24f0a612f8f3"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/ICCoh_scRNA_simulation_03_batchrun_std.csv",
+      "bytes": 25280,
+      "sha256": "c42dafa6709cd1f8cfd1beceedce8e875a80bdc4328882fe0320cb69ddccbddf"
     },
     {
       "path": "data/raw/summary/TransitionScore_scRNA_real_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/TransitionScore_scRNA_real_02_summary.csv",
-      "bytes": 25081,
-      "sha256": "1acda37596d1c63d1217d7fe4d1b7970a2a440eba114cb35346b207ea704e0d4"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/TransitionScore_scRNA_real_02_summary.csv",
+      "bytes": 24999,
+      "sha256": "947f11aa9d43a430726efcc1e551cad175cc7aba1b6f90bd3f95b73a31f04530"
     },
     {
       "path": "data/raw/std/TransitionScore_scRNA_real_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/TransitionScore_scRNA_real_03_batchrun_std.csv",
-      "bytes": 7648,
-      "sha256": "315ac09512a8dbfe3139778cbf7aea0e861f589013e1fe543f68f07786811a26"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/TransitionScore_scRNA_real_03_batchrun_std.csv",
+      "bytes": 8695,
+      "sha256": "5f3838c89ca01b0f4a7a639789d9ec625c7a665e6c34428c4ecd487f178b05ff"
     },
     {
       "path": "data/raw/summary/TransitionScore_scRNA_simulation_02_summary.csv",
       "role": "summary",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/TransitionScore_scRNA_simulation_02_summary.csv",
-      "bytes": 64513,
-      "sha256": "3c4a791352b71164585243b19fea2623e90a764862d92644811bfece57c64b3c"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/TransitionScore_scRNA_simulation_02_summary.csv",
+      "bytes": 60726,
+      "sha256": "9b563b4e09a0172fdd0cbc8aef035c6a19c4bfaa029d5a11e5c8ad86d4953b99"
     },
     {
       "path": "data/raw/std/TransitionScore_scRNA_simulation_03_batchrun_std.csv",
       "role": "std",
-      "source_archive": "summary_scRNA.zip",
-      "source_member": "summary_scRNA/TransitionScore_scRNA_simulation_03_batchrun_std.csv",
-      "bytes": 22257,
-      "sha256": "7ef4e454489c4bb84d9aa0bf1a6085819dab1d3cb18a6484bc9e45ccbd9885d1"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/TransitionScore_scRNA_simulation_03_batchrun_std.csv",
+      "bytes": 24818,
+      "sha256": "bf11d2bfe8c8a657d001e3dc0c828b94f89a6b5a4390a1a4a68d8040d59aad35"
     },
     {
       "path": "data/raw/downsampling/GroundTruthCorrelation_scRNA_simulation_02_summary.csv",
       "role": "downsampling",
-      "source_archive": "scRNA_accuracy_A_std_complete.zip/data/raw/scRNA_summary.zip",
-      "source_member": "scRNA_summary/downsampling/GroundTruthCorrelation_scRNA_simulation_02_summary.csv",
-      "bytes": 2499,
-      "sha256": "3574b7bd237c77e3fdb5946c0a9d313fae6c5f11afbdba5f9117a8de1611757f"
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/downsampling/GroundTruthCorrelation_scRNA_simulation_02_summary.csv",
+      "bytes": 2447,
+      "sha256": "60354726ede702109aacdab3b2826870bbdb3954f36c3e3d503052570a0281e0"
+    },
+    {
+      "path": "data/raw/downsampling/GroundTruthCorrelation_scRNA_simulation_03_batchrun_std.csv",
+      "role": "downsampling",
+      "source_archive": "scRNA_measurements(2).zip",
+      "source_member": "scRNA_measurements/downsampling/GroundTruthCorrelation_scRNA_simulation_03_batchrun_std.csv",
+      "bytes": 2260,
+      "sha256": "8d77c3b458b1c40077455e56054d4325e6de6024bf28e32e5b59a5932125fb87"
     }
   ],
   "locked_files": [

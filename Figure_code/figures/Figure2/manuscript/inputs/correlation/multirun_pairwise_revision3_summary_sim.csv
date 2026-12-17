@@ -1,0 +1,13 @@
+tool_name,dataset_name,n_run_pairs,mean_pairwise_rescaled_cosine,median_pairwise_rescaled_cosine,min_pairwise_rescaled_cosine,max_pairwise_rescaled_cosine
+Pyro-Velocity,bifurcating_cell1000_gene10000,10,1,1,1,1
+NeuroVelo,bifurcating_cell1000_gene10000,10,0.502793,0.501744,0.490394,0.523151
+UniTVelo,bifurcating_cell1000_gene10000,10,1,1,1,1
+SDEvelo,bifurcating_cell1000_gene10000,10,1,1,1,1
+InterVelo,bifurcating_cell1000_gene10000,10,0.996887,0.996887,0.996783,0.996995
+VeloAE,bifurcating_cell1000_gene10000,10,0.995267,0.996802,0.985472,0.999978
+DeepVelo,bifurcating_cell1000_gene10000,10,0.951307,0.951205,0.944048,0.961516
+veloVI,bifurcating_cell1000_gene10000,10,0.797138,0.796948,0.795523,0.800454
+VeloVAE,bifurcating_cell1000_gene10000,10,0.520795,0.525865,0.427142,0.60488
+DeepKINET,bifurcating_cell1000_gene10000,10,0.501378,0.496002,0.490571,0.528314
+SvelvetVAE,bifurcating_cell1000_gene10000,10,0.54896,0.498718,0.497961,0.999683
+LatentVelo,bifurcating_cell1000_gene10000,10,0.561206,0.557058,0.488352,0.69645

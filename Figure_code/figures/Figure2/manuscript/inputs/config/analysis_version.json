@@ -1,0 +1,42 @@
+{
+  "version": "excluded26",
+  "exclude_before_standardization": [
+    "TSvelo",
+    "RegVelo"
+  ],
+  "expected_methods": 26,
+  "figure_views": [
+    "Combined",
+    "Real",
+    "Simulation"
+  ],
+  "all_ranking_views": [
+    "Combined",
+    "Real",
+    "Simulation"
+  ],
+  "ranking_components": {
+    "Real": [
+      "Angle consistency",
+      "CBDir",
+      "Transition V1"
+    ],
+    "Simulation": [
+      "Angle consistency",
+      "CBDir",
+      "Transition V1",
+      "Ground-truth correlation"
+    ],
+    "Combined": [
+      "Angle consistency",
+      "CBDir",
+      "Transition V1",
+      "Ground-truth correlation"
+    ]
+  },
+  "base_exclusions": [
+    "PhyloVelo",
+    "Region Velocity and aliases"
+  ],
+  "source_project": "scRNA_updated_20261014"
+}

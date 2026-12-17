@@ -1,6 +1,6 @@
 {
-  "source_comparison": "cell-level attachment versus summary in ATAC.zip",
+  "source_comparison": "Scored cell-level Parquet versus supplied GroundTruthCorrelation_ATAC_sub_02_summary.csv",
   "max_absolute_difference": 3.655254837697797e-08,
   "n_differences_above_1e_12": 10,
-  "calculation_input": "means recomputed from the newly supplied cell-level raw file"
+  "calculation_input": "Mean of finite rescaled cosine where scored=True, computed from cell-level Parquet"
 }

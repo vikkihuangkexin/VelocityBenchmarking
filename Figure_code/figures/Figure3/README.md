@@ -1,5 +1,7 @@
 # Figure 3: scalability and usability
 
+The [Figure 3b workflow](usability_panel/) reproduces the manuscript usability panel using the latest S7/S8 inputs. The commands below also run the broader resource and usability analysis.
+
 Recompute scalability and usability from standalone CSV inputs, reproduce the
 resource heatmaps and usability bubble plots, and export per-metric rank tables
 for 28 RNA velocity methods. No supplementary workbook is required at runtime.

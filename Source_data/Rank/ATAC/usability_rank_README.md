@@ -2,8 +2,6 @@
 
 Companion table: [usability_rank.csv](usability_rank.csv). One row per method; 9 methods and 9 available category scores.
 
-These definitions describe the existing table. Scores, ranks, component values, and missing values are unchanged.
-
 ## Calculation and interpretation
 
 The 24 subitems comprise six Installability, five Code quality, five Usage guidance, five Maintenance, and three Publication quality items. Each category is recalculated from subitem scores times declared within-category subweights. Source-file counts do not count these 24 subitems.

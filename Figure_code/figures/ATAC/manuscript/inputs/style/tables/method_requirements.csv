@@ -1,0 +1,18 @@
+method,platform,DL,RNA_input,ATAC_input,additional_input,evidence_scope
+GraphVelo,Python,No,U/S,"ATAC peaks +
+gene activity Mc",Prior RNA velocity,Reference + pinned project runner; historical linkage Unknown
+ArchVelo,Python,No,U/S,Cells × peaks,None,Supplied visual reference
+MoFlow,Python,Yes,U/S,"Cell × gene
+accessibility",None,Supplied visual reference
+CRAK-Velo,Python,No,U/S,Cells × regions,"cisTopic +
+gene/region coords",Pinned project README; chromVAR label replaced; historical linkage Unknown
+InterVelo,Python,Yes,U/S,"Cell × gene
+accessibility",None,Supplied visual reference
+DynaVelo,Python,Yes,U/S,"Cells ×
+TF motifs","Prior velocity +
+chromVAR",Supplied visual reference
+MultiVelo,Python,No,U/S,"Cell × gene
+accessibility",None,Supplied visual reference
+MultiVeloVAE,Python,Yes,U/S,"Cell × gene
+accessibility",None,Supplied visual reference
+scKINETICS,Python,No,U/S,ATAC peaks,Differential peaks,Supplied visual reference

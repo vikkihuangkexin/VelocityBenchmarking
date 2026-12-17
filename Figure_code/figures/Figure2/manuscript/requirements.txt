@@ -1,0 +1,8 @@
+numpy==2.1.0
+pandas==2.3.1
+Pillow==13.0.0
+PyMuPDF==1.26.7
+# Python 3.11.13; R 4.4.2, CPU only.
+# R: ggplot2, jsonlite, grid, circlize, ComplexHeatmap, png, svglite, systemfonts.
+# See logs/*R_sessionInfo.txt for exact R package versions.
+# Liberation Sans for the three main figures; supplied reference heatmap font settings.

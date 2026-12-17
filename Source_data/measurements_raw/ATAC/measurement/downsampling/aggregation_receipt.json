@@ -1,8 +1,8 @@
 {
-  "source_name": "GroundTruthCorrelation_ATAC_sub_01_raw.csv",
-  "sha256": "580bd53e1d3e599c10a078aea196b1ad3bcce0a2ae31f3d1338c0dd87d76450a",
-  "source_rows": 707776,
-  "selected_rows": 707776,
+  "source_name": "GroundTruthCorrelation_ATAC_sub_01_raw.parquet",
+  "sha256": "e0157a1240d3bf1001be84b134029770574c3de76ddc84887a55a908ac162e58",
+  "source_rows": 711000,
+  "selected_rows": 711000,
   "methods": 9,
   "tasks": 10,
   "aggregation": "mean of finite rescaled_cosine where scored=True",

@@ -2,8 +2,6 @@
 
 Companion table: [scalability_rank.csv](scalability_rank.csv). One row per method; 9 methods and 9 available category scores.
 
-These definitions describe the existing table. Scores, ranks, component values, and missing values are unchanged.
-
 ## Calculation and interpretation
 
 The expected grid has 42 entries per method: 21 selected workloads times two measures (runtime and CPU RAM). The three source files include GPU VRAM for display, but GPU measurements do not contribute to score, n_z_valid, n_expected, coverage, or n_raw_valid.

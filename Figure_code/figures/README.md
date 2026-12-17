@@ -1,7 +1,12 @@
 # Figure reproduction
 
-Existing Figure2, Figure3, cell-cycle, and metric-heatmap scripts retain their
-original dependencies and entry points.
+| Manuscript figure | Reproduction workflow |
+|---|---|
+| Figure 2 and Supplementary Figures 2–4 | [RNA scientific metrics](Figure2/manuscript/) |
+| Figure 3b | [RNA usability panel](Figure3/usability_panel/) |
+| Figure 4a–c and corresponding scMultiSim panels | [Multiome scientific metrics](ATAC/manuscript/) |
+| Figure 4d–e | [Multiome runtime and CPU RAM](ATAC/resources/) |
+| Figure 5d | [Spatial runtime](Spatial/figure5d/) |
 
 The updated multimodal workflows are:
 

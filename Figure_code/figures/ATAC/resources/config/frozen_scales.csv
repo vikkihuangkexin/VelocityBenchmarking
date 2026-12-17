@@ -1,0 +1,3 @@
+metric,transform,vmin,vmax,oob
+cpu_ram_gb,log10,0.7136650085449219,16.89462661743164,squish
+runtime_seconds,log10,0.9437333504358928,2305.0014546116195,squish

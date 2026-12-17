@@ -2,8 +2,6 @@
 
 Companion table: [stability_rank.csv](stability_rank.csv). One row per method; 9 methods and 9 available category scores.
 
-These definitions describe the existing table. Scores, ranks, component values, and missing values are unchanged.
-
 ## Calculation and interpretation
 
 There are 10 expected metric-by-dataset downsampling entries per method in this release. There is one selected GT metric on ten perturbation datasets, giving ten entries.

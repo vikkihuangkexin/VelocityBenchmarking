@@ -1,5 +1,7 @@
 # Spatial figures
 
+The [Figure 5d workflow](figure5d/) reproduces the seven-method runtime panel. The command below also renders CPU RAM and spatial downsampling comparisons.
+
 From the repository root:
 
 ```bash

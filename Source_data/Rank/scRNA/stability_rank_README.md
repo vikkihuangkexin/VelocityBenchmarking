@@ -2,13 +2,11 @@
 
 Companion table: [stability_rank.csv](stability_rank.csv). One row per method; 28 methods and 26 available category scores.
 
-These definitions describe the existing table. Scores, ranks, component values, and missing values are unchanged.
-
 ## Calculation and interpretation
 
 There are 10 expected metric-by-dataset downsampling entries per method in this release. There is one selected GT metric on ten perturbation datasets, giving ten entries.
 
-Cell and gene perturbation families are averaged separately and then equally combined. Eight methods have usable measured batch-run variability. Both components are standardized again across methods before combining them with configured weights 0.5/0.5. If only downsampling is available its effective weight is 1; an unmeasured batch-run SD is not set to zero. k-velo and GRAVITY lack both components and keep missing Stability scores and ranks.
+Cell and gene perturbation families are averaged separately and then equally combined. Nine methods have measured batch-run variability, including NeuroVelo. Both components are standardized again across methods before combining them with configured weights 0.5/0.5. If only downsampling is available its effective weight is 1; an unmeasured batch-run SD is not set to zero.
 
 downsampling_task_score and component_downsampling differ by the final across-method sample-z transformation. The published Stability score is higher-is-better; only batchrun_normalized_variability has the lower-is-better interpretation.
 

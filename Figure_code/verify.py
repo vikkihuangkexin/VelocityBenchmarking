@@ -60,7 +60,7 @@ def verify(results, source):
         columns = list(d.columns[1:])
         values = pd.DataFrame.from_dict(selected, orient='index', columns=columns).reindex(roster)
         values = values.replace(r'^\s*(?:NA|na|NaN|nan|n/a|N/A|none|None|null|error)?\s*$', np.nan, regex=True)
-        values = values.apply(pd.to_numeric, errors='raise')
+        values = values.astype(float)
         records = []
         for col in columns:
             vals = values[col].to_numpy(dtype=float)

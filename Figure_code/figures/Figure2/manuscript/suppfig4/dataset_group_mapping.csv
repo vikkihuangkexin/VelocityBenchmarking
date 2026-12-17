@@ -1,0 +1,164 @@
+data_type,dataset_raw,dataset_id,data_group,mapping_source,original_label,included,downsampling
+real,1,1_Mm_DentateGyrus,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,2,2_Mm_PNSGlia,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,5,5_Mm_SmallIntEpith,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,6,6_Hs_Forebrain,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,7,7_Mm_PancreasE15.5,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,8,8_Mm_AdultTestis,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,10,10_Mm_PFC,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,11,11_Mm_Gastrulation,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,12,12_Hs_RPE1-FUCCI,Real (Cell cycle phase),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell cycle phase,True,False
+real,13,13_Hs_FetalLiver,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,14,14_Mm_IntestinalOrg,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,15,15_Mm_Retina,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,16,16_Mm_CortexCulture,Real (Time series),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Time phase,True,False
+real,17,17_Mm_HindbrainPons,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,22,22_Mm_BrainE18,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,23,23_Hs_Embryo,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,24,24_Mm_Skin,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,25,25_Hs_Brain,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,26,26_Hs_Blood,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,27,27_Mm_mESC,Real (Cell cycle phase),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell cycle phase,True,False
+real,28,28_Hs_FetalLungFib,Real (Cell cycle phase),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell cycle phase,True,False
+real,29,29_Hs_RPE,Real (Cell cycle phase),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell cycle phase,True,False
+real,30,30_Hs_A549,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,31,31_Mm_Brain,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,32,32_Mm_Embryo,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,33,33_Mm_Testis,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,34,34_Mm_ESC,Real (Time series),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Time phase,True,False
+real,35,35_Dm_Embryo,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,36,36_Mm_Brain,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,37,37_Hs_BoneMarrow,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,38,38_Mm_BoneMarrow,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,39,39_Mm_DentateGyrus,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,40,40_Mm_Pancreas,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,41,41_Mm_Gastrulation,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,42,42_Mm_Embryo,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,43,43_Mm_LungTumor,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,44,44_Hs_Blood,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,45,45_Mm_BoneMarrow,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,46,46_Mm_Skin,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,47,47_Hs_CD34_HSPC,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,48,48_Mm_Testis,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,49,49_Gg_HeartD14,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,50,50_Mm_Brain,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,51,51_Mm_Embryo,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,52,52_Mm_Thymus,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,53,53_Hs_PBMC,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+real,54,54_Hs_Cortex,Real (Cell lineage/subtype),Supplementary_Tables_1211_usability_revise_HVG_updated.xlsx / Table S3 / No.,Cell lineage/subtype,True,False
+simulation,1_linear-simple_cell1000_gene10000,1_linear-simple_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,2_linear-simple_cell10000_gene1000,2_linear-simple_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,3_cycle-simple_cell10000_gene1000,3_cycle-simple_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,4_cycle-simple_cell1000_gene10000,4_cycle-simple_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,5_bifurcating_cell1000_gene10000,5_bifurcating_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,6_bifurcating_cell500_gene10000,6_bifurcating_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,7_bifurcating-loop_cell1000_gene10000,7_bifurcating-loop_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,8_bifurcating-loop_cell1000_gene10000,8_bifurcating-loop_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,9_consecutive-bifurcating_cell500_gene10000,9_consecutive-bifurcating_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,10_consecutive-bifurcating_cell1000_gene10000,10_consecutive-bifurcating_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,11_trifurcating_cell1000_gene10000,11_trifurcating_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,12_trifurcating_cell1000_gene10000,12_trifurcating_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,13_trifurcating_cell1000_gene10000,13_trifurcating_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,14_linear-bifurcating_cell10000_gene1000,14_linear-bifurcating_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,15_linear-linear_cell10000_gene500,15_linear-linear_cell10000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,16_bifurcating_cell500_gene500,16_bifurcating_cell500_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,Bursting-tree_vary-all_cells1800_genes2000,Bursting-tree_vary-all_cells1800_genes2000,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-all_cells2200_genes2500,Bursting-tree_vary-all_cells2200_genes2500,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-koff_cells1200_genes800,Bursting-tree_vary-koff_cells1200_genes800,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-koff_cells1500_genes1500,Bursting-tree_vary-koff_cells1500_genes1500,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-kon_cells1500_genes1500,Bursting-tree_vary-kon_cells1500_genes1500,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-kon_cells1500_genes2000,Bursting-tree_vary-kon_cells1500_genes2000,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-s_cells1000_genes500,Bursting-tree_vary-s_cells1000_genes500,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-s_cells1200_genes800,Bursting-tree_vary-s_cells1200_genes800,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-s_cells1200_genes1500,Bursting-tree_vary-s_cells1200_genes1500,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,Bursting-tree_vary-s_cells1500_genes1000,Bursting-tree_vary-s_cells1500_genes1000,Simulated (Bursting),Exact simulation header and recorded simulation families,Simulated (Bursting),True,False
+simulation,lineage-tracing_rep01,lineage-tracing_rep01,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep02,lineage-tracing_rep02,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep03,lineage-tracing_rep03,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep04,lineage-tracing_rep04,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep05,lineage-tracing_rep05,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep06,lineage-tracing_rep06,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep07,lineage-tracing_rep07,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep08,lineage-tracing_rep08,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep09,lineage-tracing_rep09,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,lineage-tracing_rep10,lineage-tracing_rep10,Simulated (Lineage tracing),Exact simulation header and recorded simulation families,Simulated (Lineage tracing),True,False
+simulation,bifurcating_cell500_gene500,bifurcating_cell500_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell500_gene1000,bifurcating_cell500_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell500_gene10000,bifurcating_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell1000_gene500,bifurcating_cell1000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell1000_gene1000,bifurcating_cell1000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell1000_gene10000,bifurcating_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell1000_gene20000,bifurcating_cell1000_gene20000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell10000_gene500,bifurcating_cell10000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell10000_gene1000,bifurcating_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell10000_gene10000,bifurcating_cell10000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell50000_gene1000,bifurcating_cell50000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating_cell100000_gene1000,bifurcating_cell100000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell500_gene500,bifurcating-loop_cell500_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell500_gene1000,bifurcating-loop_cell500_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell500_gene10000,bifurcating-loop_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell1000_gene500,bifurcating-loop_cell1000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell1000_gene1000,bifurcating-loop_cell1000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell1000_gene10000,bifurcating-loop_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell1000_gene20000,bifurcating-loop_cell1000_gene20000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell10000_gene500,bifurcating-loop_cell10000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell10000_gene1000,bifurcating-loop_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell10000_gene10000,bifurcating-loop_cell10000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell50000_gene1000,bifurcating-loop_cell50000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,bifurcating-loop_cell100000_gene1000,bifurcating-loop_cell100000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell500_gene500,consecutive-bifurcating_cell500_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell500_gene1000,consecutive-bifurcating_cell500_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell500_gene10000,consecutive-bifurcating_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell1000_gene500,consecutive-bifurcating_cell1000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell1000_gene1000,consecutive-bifurcating_cell1000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell1000_gene10000,consecutive-bifurcating_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell1000_gene20000,consecutive-bifurcating_cell1000_gene20000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell10000_gene500,consecutive-bifurcating_cell10000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell10000_gene1000,consecutive-bifurcating_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell50000_gene1000,consecutive-bifurcating_cell50000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,consecutive-bifurcating_cell100000_gene1000,consecutive-bifurcating_cell100000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell500_gene500,cycle-simple_cell500_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell500_gene1000,cycle-simple_cell500_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell500_gene10000,cycle-simple_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell1000_gene500,cycle-simple_cell1000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell1000_gene1000,cycle-simple_cell1000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell1000_gene10000,cycle-simple_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell1000_gene20000,cycle-simple_cell1000_gene20000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell10000_gene500,cycle-simple_cell10000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell10000_gene1000,cycle-simple_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell10000_gene10000,cycle-simple_cell10000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell50000_gene1000,cycle-simple_cell50000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,cycle-simple_cell100000_gene1000,cycle-simple_cell100000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell500_gene500,disconnected_cell500_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell500_gene1000,disconnected_cell500_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell500_gene10000,disconnected_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell1000_gene500,disconnected_cell1000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell1000_gene1000,disconnected_cell1000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell1000_gene10000,disconnected_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell1000_gene20000,disconnected_cell1000_gene20000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell10000_gene500,disconnected_cell10000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell10000_gene1000,disconnected_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell10000_gene10000,disconnected_cell10000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell50000_gene1000,disconnected_cell50000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,disconnected_cell100000_gene1000,disconnected_cell100000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell500_gene500,linear-simple_cell500_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell500_gene1000,linear-simple_cell500_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell500_gene10000,linear-simple_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell1000_gene500,linear-simple_cell1000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell1000_gene1000,linear-simple_cell1000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell1000_gene10000,linear-simple_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell1000_gene20000,linear-simple_cell1000_gene20000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell10000_gene500,linear-simple_cell10000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell10000_gene1000,linear-simple_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell10000_gene10000,linear-simple_cell10000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell50000_gene1000,linear-simple_cell50000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,linear-simple_cell100000_gene1000,linear-simple_cell100000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell500_gene500,trifurcating_cell500_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell500_gene1000,trifurcating_cell500_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell500_gene10000,trifurcating_cell500_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell1000_gene500,trifurcating_cell1000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell1000_gene1000,trifurcating_cell1000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell1000_gene10000,trifurcating_cell1000_gene10000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell1000_gene20000,trifurcating_cell1000_gene20000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell10000_gene500,trifurcating_cell10000_gene500,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False
+simulation,trifurcating_cell10000_gene1000,trifurcating_cell10000_gene1000,Simulated (Dyngen),Exact simulation header and recorded simulation families,Simulated (Dyngen),True,False

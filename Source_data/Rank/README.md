@@ -28,13 +28,15 @@ Every CSV has an adjacent `*_README.md` explaining every physical column in head
 | `usability_rank.csv` | [README](scRNA/usability_rank_README.md) | [README](ATAC/usability_rank_README.md) | [README](spatial/usability_rank_README.md) |
 | `rank_summary.csv` | [README](scRNA/rank_summary_README.md) | [README](ATAC/rank_summary_README.md) | [README](spatial/rank_summary_README.md) |
 
-Category scores and ranks are unchanged. Read `rank` as the scientific rank; the separate spatial resource display-rank field retains its specified policy.
+## Manuscript figure ranks
 
-## Agreement with the previous analysis
+- [RNA directional rankings](scRNA/manuscript/) provide the 26-method Combined,
+  Real, and Simulation results and the six-category rank matrices.
+- [Multiome directional rankings](ATAC/manuscript/) provide the independent
+  real and simulated ranks used in the manuscript panels.
 
-The 15 category tables retain their existing scores, ranks, ties, coverage,
-component values, and missing values. The summary tables retain the five
-category ranks for each method and follow the Accuracy display order.
+The five-dimension tables use the method and dataset rosters in the shared
+benchmark profiles. The figure workflows document the manuscript rosters.
 
 ## Reading the files
 

@@ -1,0 +1,80 @@
+{
+  "methods": [
+    "MoFlow",
+    "ArchVelo",
+    "DynaVelo",
+    "CRAK-Velo",
+    "MultiVeloVAE",
+    "GraphVelo",
+    "InterVelo",
+    "MultiVelo",
+    "scKINETICS"
+  ],
+  "metric_display_names": {
+    "AngleConsistency": "Angle consistency",
+    "CBDir": "CBDir",
+    "TransitionScoreV1": "Transition score v1",
+    "GroundTruthCorrelation": "Ground-truth correlation",
+    "ConsistencyScore": "Consistency score",
+    "ICCoh": "ICCoh"
+  },
+  "accuracy_metrics": {
+    "real": [
+      "AngleConsistency",
+      "CBDir",
+      "TransitionScoreV1"
+    ],
+    "ordinary_sim": [
+      "AngleConsistency",
+      "CBDir",
+      "TransitionScoreV1",
+      "GroundTruthCorrelation"
+    ]
+  },
+  "auxiliary_metrics_not_in_accuracy": [
+    "ConsistencyScore",
+    "ICCoh"
+  ],
+  "all_metric_directions": {
+    "AngleConsistency": 1,
+    "CBDir": 1,
+    "TransitionScoreV1": 1,
+    "GroundTruthCorrelation": 1,
+    "ConsistencyScore": 1,
+    "ICCoh": 1
+  },
+  "zscore_group": [
+    "data_type",
+    "task_id",
+    "metric"
+  ],
+  "ddof": 1,
+  "valid_status": [
+    "valid",
+    "explicit_zero"
+  ],
+  "zero_variance": "z=0 for valid values when >=2 valid methods",
+  "one_or_fewer_valid_methods": "z=NA",
+  "missing_or_failed": "exclude; do not impute; retain coverage",
+  "pool_datasets": "available finite z within each category and metric",
+  "pool_metrics": "equal mean of all required category-specific metric means; incomplete metric set => NA",
+  "rank": "descending unrounded Accuracy score, average ties, rank 1 best",
+  "forbidden_components": [
+    "Overall",
+    "Consistency",
+    "Stability",
+    "Scalability",
+    "Usability"
+  ],
+  "ordinary_sim_excludes_downsampling": true,
+  "requested_font": "Arial",
+  "actual_font_if_Arial_unavailable": "Arimo",
+  "figure_inches": [
+    14,
+    14
+  ],
+  "png_dpi": 300,
+  "method_labels": "tool names only; coverage kept in tables",
+  "raw_summary": "median and type-7 interquartile interval; no data transforms",
+  "colorbar": "Original Option1 uses discrete method colors, no continuous colorbar; preserve."
+}

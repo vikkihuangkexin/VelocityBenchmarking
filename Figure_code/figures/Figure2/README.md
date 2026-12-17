@@ -1,5 +1,7 @@
 # Figure 2: scRNA velocity measurements
 
+The [manuscript workflow](manuscript/) reproduces Figure 2 and Supplementary Figures 2–4. The original 28-method benchmark workflow is documented below.
+
 Recompute directional accuracy and reproduce the scientific-metric panels for
 28 RNA velocity methods. Python handles data processing and validation; R
 generates the main figures using the locked method colors.

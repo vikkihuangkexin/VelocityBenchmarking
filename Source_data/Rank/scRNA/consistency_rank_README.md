@@ -1,8 +1,6 @@
 # scRNA Consistency ranking
 
-Companion table: [consistency_rank.csv](consistency_rank.csv). One row per method; 28 methods and 28 available category scores.
-
-These definitions describe the existing table. Scores, ranks, component values, and missing values are unchanged.
+Companion table: [consistency_rank.csv](consistency_rank.csv). One row per method; 28 methods and 26 available category scores.
 
 ## Calculation and interpretation
 

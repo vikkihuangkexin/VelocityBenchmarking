@@ -48,6 +48,8 @@ for filename in sorted((P/'data/raw').glob('*/*.csv')):
     match=re.fullmatch(r'\w+_scRNA_(real|simulation)_(02_summary|03_batchrun_std)\.csv',filename.name)
     assert match,filename
     typ,version=match.groups();kind='std' if version=='03_batchrun_std' else 'primary'
+    if filename.parent.name=='downsampling' and kind=='std':
+        continue
     metric='Performance under downsampling' if filename.parent.name=='downsampling' else names[name]
     reader=csv.DictReader(io.StringIO(filename.read_text(encoding='utf-8-sig')))
     fields=reader.fieldnames;assert fields[0].strip().casefold() in {'','method'};columns=fields[1:]

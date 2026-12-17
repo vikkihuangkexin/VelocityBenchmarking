@@ -1,5 +1,7 @@
 # ATAC figures
 
+See the manuscript workflows for [Figure 4a–c and the scMultiSim panels](manuscript/) and [Figure 4d–e](resources/). The command below generates the wider multiome benchmark and comparison plots.
+
 From the repository root:
 
 ```bash
@@ -23,10 +25,11 @@ ordinary simulations; downsampling is displayed separately.
 The ten downsampling tasks use means recomputed from the newly supplied
 cell-level rescaled cosine file. Its source hash, cell counts, and aggregation
 receipt are in the downsampling data directory. The cell-level input is not
-needed for normal reruns. To regenerate the summary from that external file:
+needed for normal reruns. To regenerate the summary from the cell-level Parquet file:
 
 ```bash
-python Figure_code/stability/prepare_atac_downsampling.py --raw /path/to/GroundTruthCorrelation_ATAC_sub_01_raw.csv
+python -m pip install pyarrow
+python Figure_code/stability/prepare_atac_downsampling.py --raw /path/to/GroundTruthCorrelation_ATAC_sub_01_raw.parquet
 ```
 
 Single comparison panels have square canvases. Composite layouts retain their

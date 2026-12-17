@@ -103,6 +103,8 @@ def import_archives(atac, spatial, root):
 
 def cost(value):
     token = '' if value is None else str(value)
+    if token.startswith('Traceback (most recent call last):'):
+        token = token.strip().splitlines()[-1].strip()
     if token.strip().lower() in {'', 'na', 'nan', 'n/a', 'error', 'none'}:
         return token, math.nan, 'missing_marker'
     try:
@@ -122,9 +124,14 @@ def extract_workbook(workbook, root):
     source_hash = sha(workbook.read_bytes())
     provenance = []
     dictionary = []
-    for row in wb['Table S3'].iter_rows(max_col=3, values_only=True):
-        if row[0] is not None and str(row[0]).strip().isdigit() and row[2]:
-            dictionary.append({'dataset_number': str(row[0]), 'dataset_id': str(row[2])})
+    dataset_rows = iter(wb['Table S3'].values)
+    header = next(dataset_rows)
+    number_col = header.index('No.')
+    dataset_col = header.index('Data_ID')
+    for row in dataset_rows:
+        number, dataset = row[number_col], row[dataset_col]
+        if number is not None and str(number).strip().isdigit() and dataset:
+            dictionary.append({'dataset_number': str(number), 'dataset_id': str(dataset).strip()})
     for profile, bounds in [('ATAC', (73, 91)), ('Spatial', (55, 72))]:
         frame = pd.DataFrame([r for r in dictionary if bounds[0] <= int(r['dataset_number']) <= bounds[1]])
         save(frame, root / f'measurements_raw/{profile}/real_dataset_ids.csv')

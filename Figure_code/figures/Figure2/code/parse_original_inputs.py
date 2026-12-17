@@ -63,13 +63,15 @@ metric_names = {
 }
 expected = {(m, t) for m in ['Angle consistency', 'CBDir', 'Consistency score', 'ICCoh', 'Transition V1']
             for t in ['real', 'simulation']} | {('Ground-truth correlation', 'simulation')}
-assessed = {'DeepKINET', 'DeepVelo', 'InterVelo', 'LatentVelo', 'SvelvetVAE', 'VeloAE', 'VeloVAE', 'veloVI'}
+assessed = {'NeuroVelo', 'DeepKINET', 'DeepVelo', 'InterVelo', 'LatentVelo', 'SvelvetVAE', 'VeloAE', 'VeloVAE', 'veloVI'}
 rows = {'primary': [], 'std': []}
 exclusion, manifest, catalog = [], [], []
 task_headers = {}
 
 for folder in ['summary', 'std', 'downsampling']:
     files = sorted((P / 'data/raw' / folder).glob('*.csv'))
+    if folder == 'downsampling':
+        files = [path for path in files if path.name.endswith('_02_summary.csv')]
     assert len(files) == (1 if folder == 'downsampling' else 11), (folder, len(files))
     observed = set()
     for path in files:

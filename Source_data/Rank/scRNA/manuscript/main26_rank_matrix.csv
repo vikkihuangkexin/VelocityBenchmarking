@@ -1,0 +1,27 @@
+method,Real (Cell lineage/subtype),Real (Cell cycle phase),Real (Time series),Simulated (Dyngen),Simulated (Bursting),Simulated (Lineage tracing)
+InterVelo,2,1,10,1,11,1
+veloVI,9,5,2,2,20,18
+TIVelo,4,2,1,5,1,7
+UniTVelo,6,4,9,8,6,2
+velocyto,20,20,18,4,2,10
+Dynamo,24,19,23,3,4,12
+cellDancer,3,17,22,9,12,6
+STT,5,3,13,7,22,13
+scVelo-stochastic,15,12,4,10,3,11
+GRAVITY,13,14,19,6,10,14
+k-velo,7,11,15,11,25,21
+GraphVelo,14,9,6,13,18,20
+DeepKINET,21,7,16,12,13,17
+scVelo-dynamical,19,8,8,14,14,15
+LatentVelo,10,6,25,19,5,19
+Pyro-Velocity,16,25,3,15,8,22
+DeepVelo,18,10,11,17,19,5
+VeloVAE,12,18,7,20,15,25
+SDEvelo,17,22,24,16,16,9
+VeloAE,1,16,5,26,17,3
+SvelvetVAE,11,15,12,23,21,24
+TopicVelo,23,21,21,18,26,
+scRNAkinetics,8,13,17,25,9,4
+cell2fate,26,24,14,21,7,23
+TFvelo,25,23,20,22,24,16
+NeuroVelo,22,26,26,24,23,8

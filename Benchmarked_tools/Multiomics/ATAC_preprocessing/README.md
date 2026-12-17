@@ -1,6 +1,6 @@
-# ATAC Preprocessing Script
+# Multiome Datasets Preprocessing
 
-Generates the peak-level and motif-level inputs used by the nine multi-omic velocity
+Generate the peak-level and motif-level inputs used by the multiome velocity
 methods from the RNA/ATAC pair released for each dataset. One dataset is processed per
 invocation, and the four products are written into a per-dataset folder.
 

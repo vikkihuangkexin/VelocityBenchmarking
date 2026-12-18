@@ -27,7 +27,10 @@ and defaults to `single`.
 For `gene`, `vkey` and optional `gt_vkey` name cell-by-gene layers in the
 result H5AD. The default `gt_vkey` is `ground_truth_velocity`. Both layers
 must use the same cells and genes. A reference NPZ cannot substitute a
-high-dimensional truth layer.
+high-dimensional truth layer. Cells without any jointly finite velocity
+components are excluded first. Among the remaining cells, genes containing
+NaN or Inf in either layer are excluded from both layers. All scored cells
+use the same set of finite genes.
 
 For `embedding`, `coord_key` names the coordinate matrix in `adata.obsm` and
 is required except for the ATAC default described below. The default
@@ -59,7 +62,16 @@ modality,method,dataset_id,path,vkey,pred_embedding_key
 atac,GraphVelo,03_bifurcation5_cell1000_gene1000,results/graphvelo.h5ad,velocity_gv,gv_tsne
 ```
 
-The two example rows produce separate scores. A result without actual ground
+To compare high-dimensional ATAC velocities, set `score_space=gene` and
+`gt_vkey=true_velocity` when the result H5AD contains the aligned RNA truth
+layer:
+
+```csv
+modality,method,dataset_id,path,score_space,vkey,gt_vkey
+atac,GraphVelo,03_bifurcation5_cell1000_gene1000,results/graphvelo.h5ad,gene,velocity_gv,true_velocity
+```
+
+Each manifest row produces a score in its declared comparison space. A result without actual ground
 truth velocity is unsupported; a coordinate or label reference alone is not
 truth. In particular, the supplied lineage-tracing reference files contain no
 true velocity.
@@ -71,9 +83,11 @@ true velocity.
 Its legacy `mean_cosine` column holds the mapped `[0,1]` mean, not raw cosine.
 `groundtruth_correlation_cells.csv` contains individual cell scores. Cells
 with a zero predicted or true vector, or an entirely NaN velocity row, have
-an empty score and are excluded from the mean. The totals report zero and NaN
-rows separately. Partially non-finite velocity rows and missing truth produce
-explicit errors.
+an empty score and are excluded from the mean. The totals report zero and
+missing velocity rows separately. Gene-space totals also report
+`n_common_genes`, `n_invalid_genes`, and `n_genes_scored`. Embedding scores
+reject partially non-finite velocity rows. A missing truth layer or the absence
+of a finite common gene set produces an explicit error.
 
 ## Optional embedding reference
 

@@ -347,13 +347,13 @@ def matrix_dot(left, right) -> np.ndarray:
     return np.einsum("ij,ij->i", np.asarray(left), np.asarray(right))
 
 
-def cosine_scores(predicted, truth) -> tuple[np.ndarray, np.ndarray, int, int]:
+def cosine_scores(predicted, truth, *, allow_empty: bool = False) -> tuple[np.ndarray, np.ndarray, int, int]:
     if predicted.shape != truth.shape or len(predicted.shape) != 2:
         raise ValueError(f"Predicted and true velocity shapes differ: {predicted.shape}, {truth.shape}.")
     pred_norm = matrix_norms(predicted)
     truth_norm = matrix_norms(truth)
     valid = (pred_norm > 0) & (truth_norm > 0)
-    if not valid.any():
+    if not valid.any() and not allow_empty:
         raise ValueError("No cells have nonzero predicted and true velocity.")
     scores = np.full(predicted.shape[0], np.nan)
     cosine = matrix_dot(predicted, truth)[valid] / (pred_norm[valid] * truth_norm[valid])
@@ -363,6 +363,73 @@ def cosine_scores(predicted, truth) -> tuple[np.ndarray, np.ndarray, int, int]:
     return scores, valid, int(zero_rows.sum()), int(nan_rows.sum())
 
 
+def nonfinite_mask(values):
+    if issparse(values):
+        # Implicit zeros are finite. Keep only non-finite entries in the mask.
+        mask = csr_matrix(values, copy=True)
+        mask.sum_duplicates()
+        mask.data = ~np.isfinite(mask.data)
+        mask.eliminate_zeros()
+        return mask
+    return ~np.isfinite(values)
+
+
+def gene_cosine_scores(predicted, truth, chunk_rows: int = 256):
+    """Use the same finite genes for every scored cell, including sparse inputs."""
+    if predicted.shape != truth.shape or len(predicted.shape) != 2:
+        raise ValueError(f"Predicted and true velocity shapes differ: {predicted.shape}, {truth.shape}.")
+    if issparse(predicted):
+        predicted = predicted.tocsr()
+    if issparse(truth):
+        truth = truth.tocsr()
+
+    n_cells, n_genes = predicted.shape
+    eligible = np.zeros(n_cells, dtype=bool)
+    genes = np.ones(n_genes, dtype=bool)
+    for start in range(0, n_cells, chunk_rows):
+        block = slice(start, start + chunk_rows)
+        pred_bad = nonfinite_mask(predicted[block])
+        true_bad = nonfinite_mask(truth[block])
+        if issparse(pred_bad) and issparse(true_bad):
+            bad = pred_bad.maximum(true_bad)
+            usable = np.diff(bad.indptr) < n_genes
+            genes[bad[usable].indices] = False
+        else:
+            pred_bad = pred_bad.toarray() if issparse(pred_bad) else pred_bad
+            true_bad = true_bad.toarray() if issparse(true_bad) else true_bad
+            bad = pred_bad | true_bad
+            usable = ~bad.all(axis=1)
+            genes &= ~bad[usable].any(axis=0)
+        # Cells with no jointly finite coordinate cannot eliminate all genes.
+        eligible[block] = usable
+
+    if not eligible.any() or not genes.any():
+        raise ValueError("No finite common velocity genes remain for gene-space scoring.")
+    gene_info = {"n_common_genes": n_genes, "n_invalid_genes": int((~genes).sum()),
+                 "n_genes_scored": int(genes.sum())}
+    if eligible.all() and genes.all():
+        return (*cosine_scores(predicted, truth), gene_info)
+
+    scores = np.full(n_cells, np.nan)
+    valid = np.zeros(n_cells, dtype=bool)
+    n_zero = 0
+    n_nan = int((~eligible).sum())
+    for start in range(0, n_cells, chunk_rows):
+        indices = np.flatnonzero(eligible[start:start + chunk_rows]) + start
+        if not len(indices):
+            continue
+        block_scores, block_valid, zeros, missing = cosine_scores(
+            predicted[indices][:, genes], truth[indices][:, genes], allow_empty=True,
+        )
+        scores[indices] = block_scores
+        valid[indices] = block_valid
+        n_zero += zeros
+        n_nan += missing
+    if not valid.any():
+        raise ValueError("No cells have nonzero predicted and true velocity.")
+    return scores, valid, n_zero, n_nan, gene_info
+
+
 def score_sample(row: dict):
     adata = sc.read_h5ad(row["path"])
     input_cells = adata.n_obs
@@ -370,14 +437,16 @@ def score_sample(row: dict):
     changed = False
     if row["reference_npz"] is not None:
         adata, matched, changed = align_reference(adata, row)
+    gene_info = {}
     if row["score_space"] == "gene":
         if row["vkey"] not in adata.layers or row["gt_vkey"] not in adata.layers:
             raise KeyError("Gene scores need predicted and true cell-by-gene velocity layers.")
         predicted, truth = adata.layers[row["vkey"]], adata.layers[row["gt_vkey"]]
+        scores, valid, n_zero, n_nan, gene_info = gene_cosine_scores(predicted, truth)
     else:
         predicted = ensure_embedding(adata, row, row["vkey"], row["pred_embedding_key"])
         truth = ensure_embedding(adata, row, row["gt_vkey"], row["gt_embedding_key"])
-    scores, valid, n_zero, n_nan = cosine_scores(predicted, truth)
+        scores, valid, n_zero, n_nan = cosine_scores(predicted, truth)
     context = {
         "modality": row["modality"], "method": row["method"],
         "dataset_id": row["dataset_id"], "run_id": row["run_id"],
@@ -394,7 +463,7 @@ def score_sample(row: dict):
              "n_cells_nan_velocity": n_nan,
              "reference_coordinates_changed": changed,
              "vkey": row["vkey"], "gt_vkey": row["gt_vkey"],
-             "coord_key": row["coord_key"] if row["score_space"] == "embedding" else ""}
+             "coord_key": row["coord_key"] if row["score_space"] == "embedding" else "", **gene_info}
     return total, cells
 
 

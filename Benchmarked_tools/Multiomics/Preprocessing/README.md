@@ -2,7 +2,7 @@
 
 Generate the peak-level and motif-level inputs used by the multiome velocity
 methods from the RNA/ATAC pair released for each dataset. One dataset is processed per
-invocation, and the four products are written into a per-dataset folder. The DE peak selection scripts for scKINETICS are under /Benchmarked_tools/Multiomics/scKINETICS/real_peak_preprocessing/.
+invocation, and the four products are written into a per-dataset folder. The DE peak selection scripts for **scKINETICS** are under **/Benchmarked_tools/Multiomics/scKINETICS/real_peak_preprocessing/**.
 
 | Product | Consumed by |
 |---|---|

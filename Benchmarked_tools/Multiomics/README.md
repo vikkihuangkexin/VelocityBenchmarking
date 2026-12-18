@@ -13,7 +13,7 @@ input layout, so their loaders, HVG selection, moments and result writer live in
 | MultiVeloVAE | `MultiVeloVAE/MultiVeloVAE.py` | `MultiVeloVAE` (py3.11) | `<dataset>_atac_preprocessed.h5ad` | `vae_velocity` |
 | InterVelo | `InterVelo/InterVelo.py` | `intervelo` (py3.11) | `<dataset>_atac_preprocessed.h5ad` | `velocity` |
 | MultiVelo | `MultiVelo/MultiVelo.py` | `multivelo_handover` (py3.9) | `<dataset>_atac_preprocessed.h5ad` | `velo_s` |
-| scKINETICS | `scKINETICS/scKINETICS.py` | `sckinetics` (py3.10) | `<dataset>_sckinetics_da_peaks.bed` | `velocity` |
+| scKINETICS | [`scKINETICS/scKINETICS.py`](scKINETICS/README.md) | `sckinetics` (py3.10) | Differential peak BED (real) or paired ATAC H5AD (scMultiSim) | `velocity` |
 | GraphVelo | `GraphVelo/GraphVelo.py` | `graphvelo` (py3.8) | `lsi.h5ad` | `velocity_gv` |
 
 ## Shared input contract
@@ -21,9 +21,13 @@ input layout, so their loaders, HVG selection, moments and result writer live in
 `<data-root>/<dataset>/` must contain `<dataset>_rna.h5ad` with `obs["cell_type"]`, a
 two-column `obsm["X_umap"]` and the spliced/unspliced layers (scKINETICS is the one
 method that does not need them). The second file is the method-specific ATAC input from
-`ATAC_preprocessing/`; CRAK-Velo and DynaVelo use the peak-level and TF-level products,
+`Preprocessing/`; CRAK-Velo and DynaVelo use the peak-level and TF-level products,
 the paired methods use the gene-level matrix, GraphVelo uses the LSI embedding and
-scKINETICS uses the differential peak BED.
+scKINETICS uses the differential peak BED for released real data, with its own
+[peak preprocessing](scKINETICS/real_peak_preprocessing/README.md) and expression
+preprocessing. For paired scMultiSim inputs, its explicit-input and CSV workflows
+use the observed differential peak mask and regulatory annotations from the
+simulation ATAC H5AD. See the [scKINETICS README](scKINETICS/README.md).
 
 ## Shared behaviour
 
@@ -43,7 +47,7 @@ scKINETICS uses the differential peak BED.
 
 ## Python API
 
-Each entry exposes `run_<method>_analysis(dataset, data_root, output_root, threads,
+Each released-data entry exposes `run_<method>_analysis(dataset, data_root, output_root, threads,
 check_inputs, ...)` returning the written `velocity.h5ad`, so a batch driver can call the
 methods without shelling out. The CLI (`python <Method>.py`) uses the same code path.
 

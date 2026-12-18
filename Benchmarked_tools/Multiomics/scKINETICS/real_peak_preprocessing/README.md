@@ -9,6 +9,9 @@ does not use FASTQ, BAM, fragments, expression values, UMAP, or gene-level
 `Mc`. If you only have fragments, quantify them against a common peak set
 before running this script.
 
+For paired scMultiSim data, use the peak-selection mask and regulatory annotations
+in the ATAC H5AD produced by the [simulation workflow](../../../../Simulation_generate/scMultisim_Multiome/README.md).
+
 ## Installation
 
 ```bash
@@ -46,7 +49,7 @@ column. Ambiguous or duplicate matches raise an error.
 Run the following from the repository root for data aligned to mm39.
 
 ```bash
-python Benchmarked_tools/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
+python Benchmarked_tools/Multiomics/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
   --input-format 10x \
   --input-h5ad data/multiome/rna.h5ad \
   --matrix-dir data/multiome/outs/filtered_feature_bc_matrix \
@@ -66,7 +69,7 @@ notation, use `--rna-barcode-key` to select an `obs` column that already
 contains the corresponding 10x identifiers.
 
 ```bash
-python Benchmarked_tools/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
+python Benchmarked_tools/Multiomics/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
   --input-format 10x-h5 \
   --input-h5ad data/rna.h5ad \
   --atac-counts data/filtered_feature_bc_matrix.h5 \
@@ -87,7 +90,7 @@ or `chrom`/`chromStart`/`chromEnd`. When `var` includes `feature_types`
 or `feature_type`, only features marked `Peaks` are used.
 
 ```bash
-python Benchmarked_tools/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
+python Benchmarked_tools/Multiomics/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
   --input-format h5ad \
   --input-h5ad data/rna.h5ad \
   --atac-counts data/atac_peaks.h5ad \
@@ -116,7 +119,7 @@ Convert 1-based inclusive ranges to BED by subtracting 1 from the start
 before supplying the peak file. Keep the original matrix-axis order in both files.
 
 ```bash
-python Benchmarked_tools/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
+python Benchmarked_tools/Multiomics/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
   --input-format table \
   --input-h5ad data/rna.h5ad \
   --atac-counts data/peak_counts.csv.gz \
@@ -142,7 +145,7 @@ Period- and comma-delimited SHARE-seq barcode forms are supported. Labels
 come from the specified RNA `obs` column.
 
 ```bash
-python Benchmarked_tools/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
+python Benchmarked_tools/Multiomics/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
   --input-format share-seq \
   --input-h5ad data/paired/rna.h5ad \
   --atac-counts data/paired/peak_counts.mtx.gz \
@@ -181,7 +184,7 @@ needed. Quote chromosome lists containing commas. All samples write to
 the supplied output directory, with filenames prefixed by `sample_name`.
 
 ```bash
-python Benchmarked_tools/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
+python Benchmarked_tools/Multiomics/scKINETICS/real_peak_preprocessing/prepare_real_da_peaks.py \
   --metadata-file peak_inputs.csv \
   --output-dir output/peaks
 ```
